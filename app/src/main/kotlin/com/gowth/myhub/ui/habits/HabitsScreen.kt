@@ -287,7 +287,8 @@ fun HabitsScreen(
             } else {
                 items(
                     items = uiState.habits,
-                    key = { it.habit.id }
+                    key = { it.habit.id },
+                    contentType = { "habit" }
                 ) { habitItem ->
                     HabitItemCard(
                         item = habitItem,

@@ -74,6 +74,15 @@ android {
     debug {
       signingConfig = signingConfigs.getByName("debug")
     }
+    create("perf") {
+      initWith(buildTypes.getByName("release"))
+      matchingFallbacks += listOf("release")
+      isDebuggable = false
+      isMinifyEnabled = true
+      isShrinkResources = true
+      signingConfig = signingConfigs.getByName("debug")
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
     release {
       isMinifyEnabled = false
       signingConfig = signingConfigs.getByName("release")
@@ -87,7 +96,7 @@ android {
   buildFeatures {
     compose = true
     aidl = false
-    buildConfig = false
+    buildConfig = true
     shaders = false
   }
 

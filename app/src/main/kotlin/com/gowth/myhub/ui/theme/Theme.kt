@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.gowth.myhub.data.preferences.ThemeMode
 
@@ -126,9 +127,13 @@ fun MyHubTheme(
         )
     }
 
+    val themeTarget = remember(darkTheme, isAmoledBlack, dynamicColor, colorScheme, semanticColors) {
+        colorScheme to semanticColors
+    }
+
     Crossfade(
-        targetState = colorScheme to semanticColors,
-        animationSpec = tween(durationMillis = 300),
+        targetState = themeTarget,
+        animationSpec = tween(durationMillis = 200),
         label = "ThemeCrossfade"
     ) { (currentScheme, currentSemantic) ->
         CompositionLocalProvider(LocalHubSemanticColors provides currentSemantic) {

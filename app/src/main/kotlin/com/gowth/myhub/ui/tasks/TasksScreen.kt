@@ -264,7 +264,8 @@ fun TasksScreen(
                 ) {
                     items(
                         items = uiState.tasks,
-                        key = { it.id }
+                        key = { it.id },
+                        contentType = { "task" }
                     ) { task ->
                         TaskItemCard(
                             task = task,

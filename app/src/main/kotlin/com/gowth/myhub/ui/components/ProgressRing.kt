@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+
 @Composable
 fun ProgressRing(
     progress: Float, // 0f..1f
@@ -36,17 +39,21 @@ fun ProgressRing(
         label = "ProgressRingAnimation"
     )
 
+    val density = LocalDensity.current
+    val strokeWidthPx = remember(density, strokeWidth) { with(density) { strokeWidth.toPx() } }
+    val trackStroke = remember(strokeWidthPx) { Stroke(width = strokeWidthPx) }
+    val progressStroke = remember(strokeWidthPx) { Stroke(width = strokeWidthPx, cap = StrokeCap.Round) }
+
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
-            val strokeWidthPx = strokeWidth.toPx()
             // Track
             drawCircle(
                 color = trackColor,
                 radius = (this.size.minDimension - strokeWidthPx) / 2f,
-                style = Stroke(width = strokeWidthPx)
+                style = trackStroke
             )
             // Progress arc
             drawArc(
@@ -54,10 +61,7 @@ fun ProgressRing(
                 startAngle = -90f,
                 sweepAngle = 360f * animatedProgress,
                 useCenter = false,
-                style = Stroke(
-                    width = strokeWidthPx,
-                    cap = StrokeCap.Round
-                )
+                style = progressStroke
             )
         }
         if (centerContent != null) {

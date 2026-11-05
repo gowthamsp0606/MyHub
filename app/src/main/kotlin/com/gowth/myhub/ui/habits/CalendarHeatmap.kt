@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.gowth.myhub.domain.habits.HabitStreakCalculator
 import java.util.Calendar
 
+import androidx.compose.runtime.remember
+
 @Composable
 fun CalendarHeatmap(
     checkInCounts: Map<String, Int>,
@@ -31,24 +33,26 @@ fun CalendarHeatmap(
 ) {
     // Generate past 28 days (4 weeks) leading up to today
     val todayMillis = System.currentTimeMillis()
-    val todayStr = HabitStreakCalculator.formatDate(todayMillis)
+    val todayStr = remember { HabitStreakCalculator.formatDate(todayMillis) }
 
-    val days = (27 downTo 0).map { offset ->
-        val cal = Calendar.getInstance().apply {
-            timeInMillis = todayMillis
-            add(Calendar.DAY_OF_YEAR, -offset)
+    val days = remember(checkInCounts, todayStr) {
+        (27 downTo 0).map { offset ->
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = todayMillis
+                add(Calendar.DAY_OF_YEAR, -offset)
+            }
+            val dateStr = HabitStreakCalculator.formatDate(cal.timeInMillis)
+            val dayNum = cal.get(Calendar.DAY_OF_MONTH)
+            val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+            val count = checkInCounts[dateStr] ?: 0
+            HeatmapDay(
+                dateStr = dateStr,
+                dayNum = dayNum,
+                dayOfWeek = dayOfWeek,
+                count = count,
+                isToday = (dateStr == todayStr)
+            )
         }
-        val dateStr = HabitStreakCalculator.formatDate(cal.timeInMillis)
-        val dayNum = cal.get(Calendar.DAY_OF_MONTH)
-        val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-        val count = checkInCounts[dateStr] ?: 0
-        HeatmapDay(
-            dateStr = dateStr,
-            dayNum = dayNum,
-            dayOfWeek = dayOfWeek,
-            count = count,
-            isToday = (dateStr == todayStr)
-        )
     }
 
     // Group into 4 weeks (7 days each)

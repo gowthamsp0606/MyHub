@@ -1,8 +1,14 @@
 package com.gowth.myhub.ui.navigation
 
 import android.os.Build
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import android.os.SystemClock
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -113,6 +119,17 @@ fun MyHubApp(
 
             val isBottomNavVisible = Screen.bottomNavItems.any { it.route == currentRoute }
 
+            var lastNavClickTime by remember { mutableStateOf(0L) }
+            var lastSwitchDurationMs by remember { mutableStateOf(0L) }
+
+            LaunchedEffect(currentRoute) {
+                if (lastNavClickTime > 0L) {
+                    val duration = SystemClock.uptimeMillis() - lastNavClickTime
+                    lastSwitchDurationMs = duration
+                    android.util.Log.i("MyHubPerf", "Tab switch to '$currentRoute' rendered in ${duration}ms")
+                }
+            }
+
             val tasksViewModel: TasksViewModel = viewModel(
                 factory = TasksViewModel.provideFactory(appContainer.taskRepository, context)
             )
@@ -184,6 +201,7 @@ fun MyHubApp(
                                         selected = selected,
                                         onClick = {
                                             if (currentRoute != screen.route) {
+                                                lastNavClickTime = SystemClock.uptimeMillis()
                                                 navController.navigate(screen.route) {
                                                     popUpTo(navController.graph.findStartDestination().id) {
                                                         saveState = true
@@ -223,8 +241,34 @@ fun MyHubApp(
                     navController = navController,
                     startDestination = Screen.Today.route,
                     modifier = Modifier.padding(innerPadding),
-                    enterTransition = { EnterTransition.None },
-                    exitTransition = { ExitTransition.None }
+                    enterTransition = {
+                        fadeIn(animationSpec = tween(180, easing = LinearOutSlowInEasing)) +
+                            slideInHorizontally(
+                                initialOffsetX = { it / 10 },
+                                animationSpec = tween(180, easing = LinearOutSlowInEasing)
+                            )
+                    },
+                    exitTransition = {
+                        fadeOut(animationSpec = tween(150, easing = FastOutLinearInEasing)) +
+                            slideOutHorizontally(
+                                targetOffsetX = { -it / 10 },
+                                animationSpec = tween(150, easing = FastOutLinearInEasing)
+                            )
+                    },
+                    popEnterTransition = {
+                        fadeIn(animationSpec = tween(180, easing = LinearOutSlowInEasing)) +
+                            slideInHorizontally(
+                                initialOffsetX = { -it / 10 },
+                                animationSpec = tween(180, easing = LinearOutSlowInEasing)
+                            )
+                    },
+                    popExitTransition = {
+                        fadeOut(animationSpec = tween(150, easing = FastOutLinearInEasing)) +
+                            slideOutHorizontally(
+                                targetOffsetX = { it / 10 },
+                                animationSpec = tween(150, easing = FastOutLinearInEasing)
+                            )
+                    }
                 ) {
                     composable(Screen.Today.route) {
                         TodayScreen(

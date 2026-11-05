@@ -98,14 +98,14 @@ fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Horizontally scrolling pill chips
-            item {
+            item(key = "filter_chips", contentType = "chips") {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val chips = listOf("All", "Tasks", "Habits", "Gym", "Focus")
-                    items(chips) { chip ->
+                    items(chips, key = { it }) { chip ->
                         PillChip(
                             selected = selectedFilter == chip,
                             onClick = { selectedFilter = chip },
@@ -116,7 +116,7 @@ fun TodayScreen(
             }
 
             // Hero Card: Next Workout or Next Task
-            item {
+            item(key = "hero_workout", contentType = "hero") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -198,7 +198,7 @@ fun TodayScreen(
             }
 
             // Quick-access stat tiles row
-            item {
+            item(key = "stat_tiles", contentType = "stats") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -233,7 +233,7 @@ fun TodayScreen(
             }
 
             // Habits Section
-            item {
+            item(key = "habits_summary", contentType = "habits") {
                 SectionCard(
                     title = "Daily Habits",
                     actionText = "Track",
@@ -283,7 +283,7 @@ fun TodayScreen(
             }
 
             // Tasks Due Today Section
-            item {
+            item(key = "tasks_due_today", contentType = "tasks") {
                 SectionCard(
                     title = "Tasks Due Today",
                     actionText = "See all (${uiState.pendingTasksCount})",

@@ -238,7 +238,7 @@ fun NotesScreen(
                                 )
                             }
                         }
-                        items(uiState.pinnedNotes, key = { it.id }) { note ->
+                        items(uiState.pinnedNotes, key = { it.id }, contentType = { "note" }) { note ->
                             NoteItemCard(
                                 note = note,
                                 isDarkTheme = isDarkTheme,
@@ -264,7 +264,7 @@ fun NotesScreen(
                                 )
                             }
                         }
-                        items(uiState.otherNotes, key = { it.id }) { note ->
+                        items(uiState.otherNotes, key = { it.id }, contentType = { "note" }) { note ->
                             NoteItemCard(
                                 note = note,
                                 isDarkTheme = isDarkTheme,

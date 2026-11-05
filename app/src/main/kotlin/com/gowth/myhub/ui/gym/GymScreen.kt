@@ -287,7 +287,7 @@ fun GymScreen(
                         )
                     }
 
-                    items(uiState.routines, key = { it.id }) { routine ->
+                    items(uiState.routines, key = { it.id }, contentType = { "routine" }) { routine ->
                         RoutineCard(
                             routine = routine,
                             onStart = {
@@ -313,7 +313,7 @@ fun GymScreen(
                         }
                     }
 
-                    items(uiState.routines, key = { it.id }) { routine ->
+                    items(uiState.routines, key = { it.id }, contentType = { "routine" }) { routine ->
                         RoutineCard(
                             routine = routine,
                             onStart = {
@@ -353,7 +353,7 @@ fun GymScreen(
                             )
                         }
                     } else {
-                        items(uiState.completedWorkouts, key = { it.id }) { workout ->
+                        items(uiState.completedWorkouts, key = { it.id }, contentType = { "workout" }) { workout ->
                             WorkoutHistoryCard(workout = workout)
                         }
                     }
@@ -494,7 +494,7 @@ fun GymScreen(
                             )
                         }
                     } else {
-                        items(uiState.prList, key = { it.exerciseId }) { pr ->
+                        items(uiState.prList, key = { it.exerciseId }, contentType = { "pr" }) { pr ->
                             val exName = uiState.allExercises.find { it.id == pr.exerciseId }?.name ?: "Exercise #${pr.exerciseId}"
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
