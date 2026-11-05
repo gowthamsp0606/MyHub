@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gowth.myhub.data.model.Task
+import com.gowth.myhub.data.repository.HabitRepository
 import com.gowth.myhub.data.repository.NoteRepository
 import com.gowth.myhub.data.repository.TaskRepository
+import com.gowth.myhub.domain.habits.HabitStreakCalculator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,9 +25,10 @@ data class TodayUiState(
     val pendingTasksCount: Int = 0,
     val completedTasksCount: Int = 0,
     val notesCount: Int = 0,
-    val habitCompletionPercent: Float = 0.75f,
-    val habitsCount: Int = 4,
-    val habitsDoneCount: Int = 3,
+    val habitCompletionPercent: Float = 0f,
+    val habitsCount: Int = 0,
+    val habitsDoneCount: Int = 0,
+    val bestHabitStreak: Int = 0,
     val workoutDayTitle: String = "Upper Body Strength",
     val workoutStatus: String = "Scheduled today • 45 min",
     val isLoading: Boolean = false
@@ -33,13 +36,16 @@ data class TodayUiState(
 
 class TodayViewModel(
     private val taskRepository: TaskRepository,
-    private val noteRepository: NoteRepository
+    private val noteRepository: NoteRepository,
+    private val habitRepository: HabitRepository
 ) : ViewModel() {
 
     val uiState: StateFlow<TodayUiState> = combine(
         taskRepository.allTasks,
-        noteRepository.notesCount
-    ) { allTasks, notesCount ->
+        noteRepository.notesCount,
+        habitRepository.allHabits,
+        habitRepository.allCheckIns
+    ) { allTasks, notesCount, habits, checkIns ->
         val now = Calendar.getInstance()
         val startOfDay = (now.clone() as Calendar).apply {
             set(Calendar.HOUR_OF_DAY, 0)
@@ -73,6 +79,29 @@ class TodayViewModel(
         val pending = allTasks.filter { !it.isDone }
         val nextTask = dueToday.firstOrNull { !it.isDone } ?: pending.firstOrNull()
 
+        // Habits calculation
+        val todayStr = HabitStreakCalculator.formatDate(now.timeInMillis)
+        val dayOfWeek = now.get(Calendar.DAY_OF_WEEK)
+        val checkInsByHabit = checkIns.groupBy { it.habitId }
+
+        val scheduledHabitsToday = habits.filter { habit ->
+            HabitStreakCalculator.isScheduled(dayOfWeek, habit.scheduleDays)
+        }
+
+        val habitsDoneCount = scheduledHabitsToday.count { habit ->
+            checkIns.any { it.habitId == habit.id && it.date == todayStr }
+        }
+
+        val habitsCount = scheduledHabitsToday.size
+        val habitCompletionPercent = if (habitsCount > 0) {
+            habitsDoneCount.toFloat() / habitsCount
+        } else 0f
+
+        val bestHabitStreak = habits.maxOfOrNull { habit ->
+            val habitCheckInDates = checkInsByHabit[habit.id]?.map { it.date }?.toSet() ?: emptySet()
+            HabitStreakCalculator.calculate(habit.scheduleDays, habitCheckInDates, now.timeInMillis).currentStreak
+        } ?: 0
+
         TodayUiState(
             greeting = greeting,
             dateString = dateString,
@@ -81,9 +110,10 @@ class TodayViewModel(
             pendingTasksCount = pending.size,
             completedTasksCount = allTasks.count { it.isDone },
             notesCount = notesCount,
-            habitCompletionPercent = 0.75f,
-            habitsCount = 4,
-            habitsDoneCount = 3,
+            habitCompletionPercent = habitCompletionPercent,
+            habitsCount = habitsCount,
+            habitsDoneCount = habitsDoneCount,
+            bestHabitStreak = bestHabitStreak,
             workoutDayTitle = "Upper Body Strength",
             workoutStatus = "Scheduled today • 45 min",
             isLoading = false
@@ -103,12 +133,13 @@ class TodayViewModel(
     companion object {
         fun provideFactory(
             taskRepository: TaskRepository,
-            noteRepository: NoteRepository
+            noteRepository: NoteRepository,
+            habitRepository: HabitRepository
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return TodayViewModel(taskRepository, noteRepository) as T
+                    return TodayViewModel(taskRepository, noteRepository, habitRepository) as T
                 }
             }
     }

@@ -49,6 +49,24 @@
             </intent-filter>
         </receiver>
 
+        <!-- Alarm receiver when habit reminder time is reached -->
+        <receiver
+            android:name=".reminder.HabitAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.gowth.myhub.ACTION_HABIT_REMINDER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Notification action receiver for habit check in -->
+        <receiver
+            android:name=".reminder.HabitActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.gowth.myhub.ACTION_HABIT_CHECK_IN" />
+            </intent-filter>
+        </receiver>
+
         <!-- Boot receiver to reschedule all pending reminders on device restart -->
         <receiver
             android:name=".reminder.BootReceiver"

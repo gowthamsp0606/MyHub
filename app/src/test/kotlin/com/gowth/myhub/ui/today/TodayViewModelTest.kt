@@ -1,12 +1,18 @@
 package com.gowth.myhub.ui.today
 
+import com.gowth.myhub.data.model.Habit
+import com.gowth.myhub.data.model.HabitCheckIn
 import com.gowth.myhub.data.model.Task
+import com.gowth.myhub.data.repository.HabitRepository
 import com.gowth.myhub.data.repository.TaskRepository
+import com.gowth.myhub.domain.habits.HabitStreakCalculator
+import com.gowth.myhub.ui.notes.FakeNoteRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -20,14 +26,13 @@ import org.junit.Before
 import org.junit.Test
 import java.util.Calendar
 
-import com.gowth.myhub.ui.notes.FakeNoteRepository
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var fakeTaskRepository: FakeTaskRepository
     private lateinit var fakeNoteRepository: FakeNoteRepository
+    private lateinit var fakeHabitRepository: FakeHabitRepository
     private lateinit var viewModel: TodayViewModel
 
     @Before
@@ -35,7 +40,8 @@ class TodayViewModelTest {
         Dispatchers.setMain(testDispatcher)
         fakeTaskRepository = FakeTaskRepository()
         fakeNoteRepository = FakeNoteRepository()
-        viewModel = TodayViewModel(fakeTaskRepository, fakeNoteRepository)
+        fakeHabitRepository = FakeHabitRepository()
+        viewModel = TodayViewModel(fakeTaskRepository, fakeNoteRepository, fakeHabitRepository)
     }
 
     @After
@@ -75,6 +81,85 @@ class TodayViewModelTest {
         val state = viewModel.uiState.first { it.completedTasksCount == 1 }
         assertEquals(1, state.completedTasksCount)
         assertEquals(0, state.pendingTasksCount)
+    }
+
+    @Test
+    fun uiState_calculatesHabitsCorrectly() = runTest {
+        val habit1 = Habit(id = 1, name = "Meditate", scheduleDays = 127) // Everyday
+        val habit2 = Habit(id = 2, name = "Workout", scheduleDays = 127)
+        fakeHabitRepository.setHabits(listOf(habit1, habit2))
+
+        val todayStr = HabitStreakCalculator.formatDate(System.currentTimeMillis())
+        fakeHabitRepository.setCheckIns(listOf(HabitCheckIn(id = 1, habitId = 1, date = todayStr)))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.first { !it.isLoading && it.habitsCount == 2 }
+        assertEquals(2, state.habitsCount)
+        assertEquals(1, state.habitsDoneCount)
+        assertEquals(0.5f, state.habitCompletionPercent)
+    }
+}
+
+class FakeHabitRepository : HabitRepository {
+    private val habitsFlow = MutableStateFlow<List<Habit>>(emptyList())
+    private val checkInsFlow = MutableStateFlow<List<HabitCheckIn>>(emptyList())
+
+    override val allHabits: Flow<List<Habit>> = habitsFlow
+    override val allCheckIns: Flow<List<HabitCheckIn>> = checkInsFlow
+
+    fun setHabits(habits: List<Habit>) {
+        habitsFlow.value = habits
+    }
+
+    fun setCheckIns(checkIns: List<HabitCheckIn>) {
+        checkInsFlow.value = checkIns
+    }
+
+    override fun getCheckInsForHabit(habitId: Long): Flow<List<HabitCheckIn>> {
+        return checkInsFlow.map { list -> list.filter { it.habitId == habitId } }
+    }
+
+    override fun getCheckInsForDate(date: String): Flow<List<HabitCheckIn>> {
+        return checkInsFlow.map { list -> list.filter { it.date == date } }
+    }
+
+    override suspend fun getHabitById(habitId: Long): Habit? =
+        habitsFlow.value.find { it.id == habitId }
+
+    override suspend fun addHabit(habit: Habit): Long {
+        val id = (habitsFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        habitsFlow.value = habitsFlow.value + habit.copy(id = id)
+        return id
+    }
+
+    override suspend fun updateHabit(habit: Habit) {
+        habitsFlow.value = habitsFlow.value.map { if (it.id == habit.id) habit else it }
+    }
+
+    override suspend fun deleteHabit(habit: Habit) {
+        habitsFlow.value = habitsFlow.value.filterNot { it.id == habit.id }
+        checkInsFlow.value = checkInsFlow.value.filterNot { it.habitId == habit.id }
+    }
+
+    override suspend fun toggleCheckIn(habitId: Long, date: String) {
+        val existing = checkInsFlow.value.find { it.habitId == habitId && it.date == date }
+        if (existing != null) {
+            checkInsFlow.value = checkInsFlow.value.filterNot { it == existing }
+        } else {
+            val id = (checkInsFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+            checkInsFlow.value = checkInsFlow.value + HabitCheckIn(id = id, habitId = habitId, date = date)
+        }
+    }
+
+    override suspend fun setCheckIn(habitId: Long, date: String, isDone: Boolean) {
+        if (isDone) {
+            if (checkInsFlow.value.none { it.habitId == habitId && it.date == date }) {
+                val id = (checkInsFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+                checkInsFlow.value = checkInsFlow.value + HabitCheckIn(id = id, habitId = habitId, date = date)
+            }
+        } else {
+            checkInsFlow.value = checkInsFlow.value.filterNot { it.habitId == habitId && it.date == date }
+        }
     }
 }
 

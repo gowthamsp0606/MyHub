@@ -46,6 +46,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gowth.myhub.MyHubApplication
 import com.gowth.myhub.data.preferences.ThemeMode
+import com.gowth.myhub.ui.habits.HabitsScreen
+import com.gowth.myhub.ui.habits.HabitsViewModel
 import com.gowth.myhub.ui.more.MoreScreen
 import com.gowth.myhub.ui.music.MiniPlayer
 import com.gowth.myhub.ui.music.NowPlayingDialog
@@ -113,10 +115,17 @@ fun MyHubApp(
                 factory = TasksViewModel.provideFactory(context)
             )
             val todayViewModel: TodayViewModel = viewModel(
-                factory = TodayViewModel.provideFactory(appContainer.taskRepository, appContainer.noteRepository)
+                factory = TodayViewModel.provideFactory(
+                    appContainer.taskRepository,
+                    appContainer.noteRepository,
+                    appContainer.habitRepository
+                )
             )
             val notesViewModel: NotesViewModel = viewModel(
                 factory = NotesViewModel.provideFactory(appContainer.noteRepository, appContainer.taskRepository)
+            )
+            val habitsViewModel: HabitsViewModel = viewModel(
+                factory = HabitsViewModel.provideFactory(appContainer.habitRepository)
             )
 
             LaunchedEffect(initialActionRoute) {
@@ -233,10 +242,8 @@ fun MyHubApp(
                     }
 
                     composable(Screen.Habits.route) {
-                        PlaceholderScreen(
-                            title = "Habits & Streaks",
-                            icon = Icons.Default.Repeat,
-                            description = "Form strong positive habits and track daily completion streaks offline. Coming soon in Stage 3.",
+                        HabitsScreen(
+                            viewModel = habitsViewModel,
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme
                         )

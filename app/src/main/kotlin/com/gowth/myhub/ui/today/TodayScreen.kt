@@ -223,11 +223,11 @@ fun TodayScreen(
                     )
                     StatTile(
                         title = "Streak",
-                        value = "5d",
+                        value = "${uiState.bestHabitStreak}d",
                         icon = Icons.Default.LocalFireDepartment,
                         accentColor = MaterialTheme.hubColors.streakFlame,
                         modifier = Modifier.weight(1f),
-                        onClick = onNavigateToGym
+                        onClick = onNavigateToHabits
                     )
                 }
             }
@@ -247,14 +247,18 @@ fun TodayScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${uiState.habitsDoneCount} of ${uiState.habitsCount} completed",
+                                text = if (uiState.habitsCount == 0) "No habits scheduled" else "${uiState.habitsDoneCount} of ${uiState.habitsCount} completed",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Keep up the momentum! You're on a 7-day streak.",
+                                text = if (uiState.bestHabitStreak > 0) {
+                                    "Keep up the momentum! You're on a ${uiState.bestHabitStreak}-day streak."
+                                } else {
+                                    "Build momentum with daily offline habit tracking."
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
