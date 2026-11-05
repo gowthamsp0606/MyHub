@@ -109,16 +109,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Music Notification Listener Service -->
-        <service
-            android:name=".music.MusicNotificationListenerService"
-            android:label="MyHub Music Listener"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
 
         <!-- Home Screen Widgets -->
         <receiver
