@@ -86,9 +86,25 @@ class TasksViewModel(
         _canScheduleExactAlarms.value = canScheduleExactAlarms
     }
 
-    fun addTask(title: String, notes: String, dueTime: Long?) {
+    fun addTask(
+        title: String,
+        notes: String = "",
+        dueTime: Long? = null,
+        priority: Int = 1,
+        category: String = "General",
+        recurringType: String = "NONE"
+    ) {
         viewModelScope.launch {
-            repository.addTask(title, notes, dueTime)
+            repository.addTask(
+                title = title,
+                notes = notes,
+                dueTime = dueTime,
+                priority = priority,
+                category = category,
+                subtasksJson = "[]",
+                recurringType = recurringType,
+                recurringDays = 0
+            )
         }
     }
 

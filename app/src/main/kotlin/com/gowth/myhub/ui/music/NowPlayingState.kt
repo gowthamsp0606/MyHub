@@ -1,11 +1,14 @@
 package com.gowth.myhub.ui.music
 
+import android.graphics.Bitmap
+
 data class NowPlayingState(
-    val title: String = "Emerald Forest Focus",
-    val artist: String = "MyHub Binaural",
-    val isPlaying: Boolean = true,
-    val progress: Float = 0.35f,
-    val currentPositionMs: Long = 84_000L,
-    val durationMs: Long = 240_000L,
-    val isVisible: Boolean = true
+    val title: String = "No Media Playing",
+    val artist: String = "Start playback in any media app",
+    val isPlaying: Boolean = false,
+    val progress: Float = 0f,
+    val currentPositionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val isVisible: Boolean = false,
+    val albumArt: Bitmap? = null
 )

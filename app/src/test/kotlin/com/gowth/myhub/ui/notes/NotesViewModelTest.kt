@@ -180,9 +180,28 @@ class FakeTaskRepository : TaskRepository {
 
     override suspend fun getTaskById(id: Long): Task? = tasksFlow.value.find { it.id == id }
 
-    override suspend fun addTask(title: String, notes: String, dueTime: Long?): Long {
+    override suspend fun addTask(
+        title: String,
+        notes: String,
+        dueTime: Long?,
+        priority: Int,
+        category: String,
+        subtasksJson: String,
+        recurringType: String,
+        recurringDays: Int
+    ): Long {
         val newId = (tasksFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
-        val newTask = Task(id = newId, title = title, notes = notes, dueTime = dueTime)
+        val newTask = Task(
+            id = newId,
+            title = title,
+            notes = notes,
+            dueTime = dueTime,
+            priority = priority,
+            category = category,
+            subtasksJson = subtasksJson,
+            recurringType = recurringType,
+            recurringDays = recurringDays
+        )
         tasksFlow.value = tasksFlow.value + newTask
         return newId
     }

@@ -1,6 +1,5 @@
 package com.gowth.myhub.ui.more
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,15 +16,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -49,6 +48,10 @@ fun MoreScreen(
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onNavigateToNotes: () -> Unit,
+    onNavigateToExpenses: () -> Unit,
+    onNavigateToFocus: () -> Unit,
+    onNavigateToPlanning: () -> Unit,
+    onNavigateToJournal: () -> Unit,
     onNavigateToWellbeing: () -> Unit,
     onNavigateToReports: () -> Unit,
     onNavigateToBackup: () -> Unit,
@@ -73,7 +76,7 @@ fun MoreScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                SectionCard(title = "Modules") {
+                SectionCard(title = "Modules & Trackers") {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -82,26 +85,49 @@ fun MoreScreen(
                             title = "Notes & Quick Capture",
                             subtitle = "Checklists, ideas, markdown notes",
                             icon = Icons.Default.Description,
-                            badge = "Stage 2",
                             onClick = onNavigateToNotes
                         )
                         MoreMenuItem(
-                            title = "Wellbeing & Mindfulness",
-                            subtitle = "Breathing, reflections, gratitude",
+                            title = "Expense Tracker",
+                            subtitle = "Budget, spending, INR totals",
+                            icon = Icons.Default.AttachMoney,
+                            badge = "₹ INR",
+                            onClick = onNavigateToExpenses
+                        )
+                        MoreMenuItem(
+                            title = "Focus (Pomodoro)",
+                            subtitle = "25-min interval deep work sessions",
+                            icon = Icons.Default.HourglassTop,
+                            onClick = onNavigateToFocus
+                        )
+                        MoreMenuItem(
+                            title = "Planning & Schedules",
+                            subtitle = "Countdowns, exams & weekly timetable",
+                            icon = Icons.Default.CalendarToday,
+                            onClick = onNavigateToPlanning
+                        )
+                        MoreMenuItem(
+                            title = "Daily Journal",
+                            subtitle = "Mindful thoughts, reflections & log",
+                            icon = Icons.Default.EditNote,
+                            onClick = onNavigateToJournal
+                        )
+                        MoreMenuItem(
+                            title = "Digital Wellbeing",
+                            subtitle = "Real screen time & app limits",
                             icon = Icons.Default.Spa,
                             onClick = onNavigateToWellbeing
                         )
                         MoreMenuItem(
                             title = "Analytics & Reports",
-                            subtitle = "Weekly trends, streaks, PRs",
+                            subtitle = "Weekly trends, completion scores & volume",
                             icon = Icons.AutoMirrored.Filled.TrendingUp,
                             onClick = onNavigateToReports
                         )
                         MoreMenuItem(
                             title = "Local Backup & Export",
-                            subtitle = "Encrypted offline vault export",
+                            subtitle = "100% offline JSON vault backup & restore",
                             icon = Icons.Default.Sync,
-                            badge = "Stage 8",
                             onClick = onNavigateToBackup
                         )
                     }
@@ -112,7 +138,7 @@ fun MoreScreen(
                 SectionCard(title = "System") {
                     MoreMenuItem(
                         title = "Settings & Reliability",
-                        subtitle = "Theme, AMOLED, MIUI battery setup, tests",
+                        subtitle = "Themes, AMOLED, Xiaomi/HyperOS guide",
                         icon = Icons.Default.Settings,
                         onClick = onNavigateToSettings
                     )

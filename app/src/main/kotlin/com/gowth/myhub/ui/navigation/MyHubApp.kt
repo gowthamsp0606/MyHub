@@ -18,13 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -52,24 +45,31 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gowth.myhub.MyHubApplication
 import com.gowth.myhub.data.preferences.ThemeMode
+import com.gowth.myhub.music.MusicManager
+import com.gowth.myhub.ui.backup.BackupScreen
+import com.gowth.myhub.ui.expenses.ExpensesScreen
+import com.gowth.myhub.ui.focus.FocusScreen
 import com.gowth.myhub.ui.gym.GymScreen
 import com.gowth.myhub.ui.gym.GymViewModel
 import com.gowth.myhub.ui.habits.HabitsScreen
 import com.gowth.myhub.ui.habits.HabitsViewModel
+import com.gowth.myhub.ui.journal.JournalScreen
 import com.gowth.myhub.ui.more.MoreScreen
 import com.gowth.myhub.ui.music.MiniPlayer
 import com.gowth.myhub.ui.music.NowPlayingDialog
 import com.gowth.myhub.ui.music.NowPlayingState
 import com.gowth.myhub.ui.notes.NotesScreen
 import com.gowth.myhub.ui.notes.NotesViewModel
-import com.gowth.myhub.ui.placeholder.PlaceholderScreen
+import com.gowth.myhub.ui.planning.PlanningScreen
+import com.gowth.myhub.ui.reports.ReportsScreen
 import com.gowth.myhub.ui.settings.SettingsScreen
 import com.gowth.myhub.ui.tasks.TasksScreen
 import com.gowth.myhub.ui.tasks.TasksViewModel
-import com.gowth.myhub.ui.today.TodayScreen
-import com.gowth.myhub.ui.today.TodayViewModel
 import com.gowth.myhub.ui.theme.MyHubTheme
 import com.gowth.myhub.ui.theme.hubColors
+import com.gowth.myhub.ui.today.TodayScreen
+import com.gowth.myhub.ui.today.TodayViewModel
+import com.gowth.myhub.ui.wellbeing.WellbeingScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -99,9 +99,25 @@ fun MyHubApp(
         }
     }
 
-    var nowPlayingState by remember {
-        mutableStateOf(NowPlayingState())
+    val currentMediaTrack by MusicManager.currentTrack.collectAsStateWithLifecycle()
+    val nowPlayingState = remember(currentMediaTrack) {
+        if (currentMediaTrack != null) {
+            val track = currentMediaTrack!!
+            NowPlayingState(
+                title = track.title,
+                artist = track.artist,
+                isPlaying = track.isPlaying,
+                progress = if (track.durationMs > 0) track.positionMs.toFloat() / track.durationMs else 0f,
+                currentPositionMs = track.positionMs,
+                durationMs = track.durationMs,
+                isVisible = true,
+                albumArt = track.albumArt
+            )
+        } else {
+            NowPlayingState(isVisible = false)
+        }
     }
+
     var showNowPlayingDialog by remember { mutableStateOf(false) }
 
     MyHubTheme(
@@ -137,7 +153,8 @@ fun MyHubApp(
                 factory = TodayViewModel.provideFactory(
                     appContainer.taskRepository,
                     appContainer.noteRepository,
-                    appContainer.habitRepository
+                    appContainer.habitRepository,
+                    appContainer.lifeHubRepository
                 )
             )
             val notesViewModel: NotesViewModel = viewModel(
@@ -166,23 +183,9 @@ fun MyHubApp(
                             // Floating mini-player directly above bottom nav
                             MiniPlayer(
                                 state = nowPlayingState,
-                                onTogglePlay = {
-                                    nowPlayingState = nowPlayingState.copy(isPlaying = !nowPlayingState.isPlaying)
-                                },
-                                onSkipNext = {
-                                    val nextTitle = if (nowPlayingState.title == "Emerald Forest Focus") {
-                                        "Deep Binaural Beats"
-                                    } else {
-                                        "Emerald Forest Focus"
-                                    }
-                                    nowPlayingState = nowPlayingState.copy(
-                                        title = nextTitle,
-                                        progress = 0f
-                                    )
-                                },
-                                onOpenNowPlaying = {
-                                    showNowPlayingDialog = true
-                                }
+                                onTogglePlay = { MusicManager.togglePlayPause() },
+                                onSkipNext = { MusicManager.skipNext() },
+                                onOpenNowPlaying = { showNowPlayingDialog = true }
                             )
 
                             // Translucent bottom navigation bar with pill indicator
@@ -311,6 +314,10 @@ fun MyHubApp(
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme,
                             onNavigateToNotes = { navController.navigate(Screen.Notes.route) },
+                            onNavigateToExpenses = { navController.navigate(Screen.Expenses.route) },
+                            onNavigateToFocus = { navController.navigate(Screen.Focus.route) },
+                            onNavigateToPlanning = { navController.navigate(Screen.Planning.route) },
+                            onNavigateToJournal = { navController.navigate(Screen.Journal.route) },
                             onNavigateToWellbeing = { navController.navigate(Screen.Wellbeing.route) },
                             onNavigateToReports = { navController.navigate(Screen.Reports.route) },
                             onNavigateToBackup = { navController.navigate(Screen.Backup.route) },
@@ -328,10 +335,7 @@ fun MyHubApp(
                     }
 
                     composable(Screen.Wellbeing.route) {
-                        PlaceholderScreen(
-                            title = "Wellbeing & Mindfulness",
-                            icon = Icons.Default.Spa,
-                            description = "Guided breathing exercises, daily mindfulness check-ins, and gratitude reflections.",
+                        WellbeingScreen(
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme,
                             onNavigateBack = { navController.popBackStack() }
@@ -339,10 +343,11 @@ fun MyHubApp(
                     }
 
                     composable(Screen.Reports.route) {
-                        PlaceholderScreen(
-                            title = "Analytics & Reports",
-                            icon = Icons.AutoMirrored.Filled.TrendingUp,
-                            description = "Comprehensive reports, charts, and correlations across tasks, habits, and workouts.",
+                        ReportsScreen(
+                            taskRepository = appContainer.taskRepository,
+                            habitRepository = appContainer.habitRepository,
+                            gymRepository = appContainer.gymRepository,
+                            lifeHubRepository = appContainer.lifeHubRepository,
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme,
                             onNavigateBack = { navController.popBackStack() }
@@ -350,10 +355,43 @@ fun MyHubApp(
                     }
 
                     composable(Screen.Backup.route) {
-                        PlaceholderScreen(
-                            title = "Backup & Restore",
-                            icon = Icons.Default.Sync,
-                            description = "Encrypted local vault export and backup. Stage 8.",
+                        BackupScreen(
+                            isDarkTheme = isCurrentDark,
+                            onToggleTheme = onToggleTheme,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Screen.Focus.route) {
+                        FocusScreen(
+                            lifeHubRepository = appContainer.lifeHubRepository,
+                            isDarkTheme = isCurrentDark,
+                            onToggleTheme = onToggleTheme,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Screen.Expenses.route) {
+                        ExpensesScreen(
+                            lifeHubRepository = appContainer.lifeHubRepository,
+                            isDarkTheme = isCurrentDark,
+                            onToggleTheme = onToggleTheme,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Screen.Planning.route) {
+                        PlanningScreen(
+                            lifeHubRepository = appContainer.lifeHubRepository,
+                            isDarkTheme = isCurrentDark,
+                            onToggleTheme = onToggleTheme,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Screen.Journal.route) {
+                        JournalScreen(
+                            lifeHubRepository = appContainer.lifeHubRepository,
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme,
                             onNavigateBack = { navController.popBackStack() }
@@ -375,23 +413,10 @@ fun MyHubApp(
             if (showNowPlayingDialog) {
                 NowPlayingDialog(
                     state = nowPlayingState,
-                    onTogglePlay = {
-                        nowPlayingState = nowPlayingState.copy(isPlaying = !nowPlayingState.isPlaying)
-                    },
-                    onSkipNext = {
-                        val nextTitle = if (nowPlayingState.title == "Emerald Forest Focus") {
-                            "Deep Binaural Beats"
-                        } else {
-                            "Emerald Forest Focus"
-                        }
-                        nowPlayingState = nowPlayingState.copy(
-                            title = nextTitle,
-                            progress = 0f
-                        )
-                    },
-                    onSkipPrevious = {
-                        nowPlayingState = nowPlayingState.copy(progress = 0f)
-                    },
+                    onTogglePlay = { MusicManager.togglePlayPause() },
+                    onSkipNext = { MusicManager.skipNext() },
+                    onSkipPrevious = { MusicManager.skipPrevious() },
+                    onSeekTo = { MusicManager.seekTo(it) },
                     onDismiss = { showNowPlayingDialog = false }
                 )
             }

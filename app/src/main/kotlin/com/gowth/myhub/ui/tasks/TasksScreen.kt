@@ -310,18 +310,23 @@ fun TasksScreen(
                 showAddEditDialog = false
                 taskToEdit = null
             },
-            onSave = { title, notes, dueTime ->
+            onSave = { title, notes, dueTime, priority, category, recurringType ->
                 if (taskToEdit == null) {
-                    viewModel.addTask(title, notes, dueTime)
+                    viewModel.addTask(title, notes, dueTime, priority, category, recurringType)
                 } else {
                     viewModel.updateTask(
                         taskToEdit!!.copy(
                             title = title,
                             notes = notes,
-                            dueTime = dueTime
+                            dueTime = dueTime,
+                            priority = priority,
+                            category = category,
+                            recurringType = recurringType
                         )
                     )
                 }
+                showAddEditDialog = false
+                taskToEdit = null
             }
         )
     }

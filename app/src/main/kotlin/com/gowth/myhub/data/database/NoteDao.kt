@@ -15,6 +15,9 @@ interface NoteDao {
     @Query("SELECT * FROM notes ORDER BY isPinned DESC, updatedAt DESC")
     fun getAllNotes(): Flow<List<Note>>
 
+    @Query("SELECT * FROM notes ORDER BY isPinned DESC, updatedAt DESC")
+    suspend fun getAllNotesSync(): List<Note>
+
     @Query("""
         SELECT * FROM notes 
         WHERE title LIKE '%' || :query || '%' OR body LIKE '%' || :query || '%'

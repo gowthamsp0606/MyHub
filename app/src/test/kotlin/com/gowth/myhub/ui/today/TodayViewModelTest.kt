@@ -1,9 +1,19 @@
 package com.gowth.myhub.ui.today
 
+import com.gowth.myhub.data.model.AppLimit
+import com.gowth.myhub.data.model.Checklist
+import com.gowth.myhub.data.model.Countdown
+import com.gowth.myhub.data.model.Expense
+import com.gowth.myhub.data.model.FocusSession
 import com.gowth.myhub.data.model.Habit
 import com.gowth.myhub.data.model.HabitCheckIn
+import com.gowth.myhub.data.model.JournalEntry
+import com.gowth.myhub.data.model.MoodLog
 import com.gowth.myhub.data.model.Task
+import com.gowth.myhub.data.model.TimetableBlock
+import com.gowth.myhub.data.model.WaterLog
 import com.gowth.myhub.data.repository.HabitRepository
+import com.gowth.myhub.data.repository.LifeHubRepository
 import com.gowth.myhub.data.repository.TaskRepository
 import com.gowth.myhub.domain.habits.HabitStreakCalculator
 import com.gowth.myhub.ui.notes.FakeNoteRepository
@@ -33,6 +43,7 @@ class TodayViewModelTest {
     private lateinit var fakeTaskRepository: FakeTaskRepository
     private lateinit var fakeNoteRepository: FakeNoteRepository
     private lateinit var fakeHabitRepository: FakeHabitRepository
+    private lateinit var fakeLifeHubRepository: FakeLifeHubRepository
     private lateinit var viewModel: TodayViewModel
 
     @Before
@@ -41,7 +52,13 @@ class TodayViewModelTest {
         fakeTaskRepository = FakeTaskRepository()
         fakeNoteRepository = FakeNoteRepository()
         fakeHabitRepository = FakeHabitRepository()
-        viewModel = TodayViewModel(fakeTaskRepository, fakeNoteRepository, fakeHabitRepository)
+        fakeLifeHubRepository = FakeLifeHubRepository()
+        viewModel = TodayViewModel(
+            fakeTaskRepository,
+            fakeNoteRepository,
+            fakeHabitRepository,
+            fakeLifeHubRepository
+        )
     }
 
     @After
@@ -97,6 +114,15 @@ class TodayViewModelTest {
         assertEquals(2, state.habitsCount)
         assertEquals(1, state.habitsDoneCount)
         assertEquals(0.5f, state.habitCompletionPercent)
+    }
+
+    @Test
+    fun addWater_recordsInRepository() = runTest {
+        viewModel.addWater(250)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.first { it.todayWaterMl == 250 }
+        assertEquals(250, state.todayWaterMl)
     }
 }
 
@@ -163,6 +189,115 @@ class FakeHabitRepository : HabitRepository {
     }
 }
 
+class FakeLifeHubRepository : LifeHubRepository {
+    private val waterFlow = MutableStateFlow<List<WaterLog>>(emptyList())
+    private val moodFlow = MutableStateFlow<List<MoodLog>>(emptyList())
+    private val journalFlow = MutableStateFlow<List<JournalEntry>>(emptyList())
+    private val expensesFlow = MutableStateFlow<List<Expense>>(emptyList())
+    private val countdownsFlow = MutableStateFlow<List<Countdown>>(emptyList())
+    private val timetableFlow = MutableStateFlow<List<TimetableBlock>>(emptyList())
+    private val checklistsFlow = MutableStateFlow<List<Checklist>>(emptyList())
+    private val focusFlow = MutableStateFlow<List<FocusSession>>(emptyList())
+    private val limitsFlow = MutableStateFlow<List<AppLimit>>(emptyList())
+
+    override fun getTodayWaterLogs(date: String): Flow<List<WaterLog>> =
+        waterFlow.map { list -> list.filter { it.date == date } }
+
+    override fun getAllWaterLogs(): Flow<List<WaterLog>> = waterFlow
+
+    override suspend fun addWater(amountMl: Int, date: String): Long {
+        val id = (waterFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        waterFlow.value = waterFlow.value + WaterLog(id = id, amountMl = amountMl, date = date)
+        return id
+    }
+
+    override suspend fun removeLatestWater(date: String) {
+        val latest = waterFlow.value.filter { it.date == date }.lastOrNull()
+        if (latest != null) {
+            waterFlow.value = waterFlow.value.filterNot { it.id == latest.id }
+        }
+    }
+
+    override fun getAllMoodLogs(): Flow<List<MoodLog>> = moodFlow
+
+    override fun getTodayMood(date: String): Flow<MoodLog?> =
+        moodFlow.map { list -> list.find { it.date == date } }
+
+    override suspend fun recordMood(rating: Int, note: String, date: String): Long {
+        val id = (moodFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        moodFlow.value = moodFlow.value + MoodLog(id = id, rating = rating, note = note, date = date)
+        return id
+    }
+
+    override fun getAllJournalEntries(): Flow<List<JournalEntry>> = journalFlow
+    override fun searchJournal(query: String): Flow<List<JournalEntry>> =
+        journalFlow.map { list -> list.filter { it.title.contains(query) || it.content.contains(query) } }
+    override suspend fun saveJournalEntry(entry: JournalEntry): Long {
+        journalFlow.value = journalFlow.value + entry
+        return entry.id
+    }
+    override suspend fun deleteJournalEntry(entry: JournalEntry) {
+        journalFlow.value = journalFlow.value.filterNot { it.id == entry.id }
+    }
+
+    override fun getAllExpenses(): Flow<List<Expense>> = expensesFlow
+    override fun getExpensesForMonth(monthPrefix: String): Flow<List<Expense>> =
+        expensesFlow.map { list -> list.filter { it.date.startsWith(monthPrefix) } }
+    override suspend fun addExpense(amount: Double, category: String, note: String, date: String): Long {
+        val id = (expensesFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        expensesFlow.value = expensesFlow.value + Expense(id = id, amount = amount, category = category, note = note, date = date)
+        return id
+    }
+    override suspend fun deleteExpense(expense: Expense) {
+        expensesFlow.value = expensesFlow.value.filterNot { it.id == expense.id }
+    }
+
+    override fun getAllCountdowns(): Flow<List<Countdown>> = countdownsFlow
+    override suspend fun addCountdown(title: String, targetDate: String, category: String): Long {
+        val id = (countdownsFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        countdownsFlow.value = countdownsFlow.value + Countdown(id = id, title = title, targetDate = targetDate, category = category)
+        return id
+    }
+    override suspend fun deleteCountdown(countdown: Countdown) {
+        countdownsFlow.value = countdownsFlow.value.filterNot { it.id == countdown.id }
+    }
+
+    override fun getAllTimetableBlocks(): Flow<List<TimetableBlock>> = timetableFlow
+    override fun getBlocksForDay(dayOfWeek: Int): Flow<List<TimetableBlock>> =
+        timetableFlow.map { list -> list.filter { it.dayOfWeek == dayOfWeek } }
+    override suspend fun addTimetableBlock(block: TimetableBlock): Long {
+        timetableFlow.value = timetableFlow.value + block
+        return block.id
+    }
+    override suspend fun deleteTimetableBlock(block: TimetableBlock) {
+        timetableFlow.value = timetableFlow.value.filterNot { it.id == block.id }
+    }
+
+    override fun getAllChecklists(): Flow<List<Checklist>> = checklistsFlow
+    override suspend fun saveChecklist(checklist: Checklist): Long {
+        checklistsFlow.value = checklistsFlow.value + checklist
+        return checklist.id
+    }
+    override suspend fun deleteChecklist(checklist: Checklist) {
+        checklistsFlow.value = checklistsFlow.value.filterNot { it.id == checklist.id }
+    }
+
+    override fun getAllFocusSessions(): Flow<List<FocusSession>> = focusFlow
+    override suspend fun recordFocusSession(durationMinutes: Int, tag: String): Long {
+        val id = (focusFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        focusFlow.value = focusFlow.value + FocusSession(id = id, durationMinutes = durationMinutes, tag = tag)
+        return id
+    }
+
+    override fun getAllAppLimits(): Flow<List<AppLimit>> = limitsFlow
+    override suspend fun saveAppLimit(limit: AppLimit) {
+        limitsFlow.value = limitsFlow.value.filterNot { it.packageName == limit.packageName } + limit
+    }
+    override suspend fun deleteAppLimit(packageName: String) {
+        limitsFlow.value = limitsFlow.value.filterNot { it.packageName == packageName }
+    }
+}
+
 private class FakeTaskRepository : TaskRepository {
     private val tasksFlow = MutableStateFlow<List<Task>>(emptyList())
     override val allTasks: Flow<List<Task>> = tasksFlow
@@ -173,9 +308,28 @@ private class FakeTaskRepository : TaskRepository {
 
     override suspend fun getTaskById(id: Long): Task? = tasksFlow.value.find { it.id == id }
 
-    override suspend fun addTask(title: String, notes: String, dueTime: Long?): Long {
+    override suspend fun addTask(
+        title: String,
+        notes: String,
+        dueTime: Long?,
+        priority: Int,
+        category: String,
+        subtasksJson: String,
+        recurringType: String,
+        recurringDays: Int
+    ): Long {
         val newId = (tasksFlow.value.maxOfOrNull { it.id } ?: 0L) + 1L
-        val newTask = Task(id = newId, title = title, notes = notes, dueTime = dueTime)
+        val newTask = Task(
+            id = newId,
+            title = title,
+            notes = notes,
+            dueTime = dueTime,
+            priority = priority,
+            category = category,
+            subtasksJson = subtasksJson,
+            recurringType = recurringType,
+            recurringDays = recurringDays
+        )
         tasksFlow.value = tasksFlow.value + newTask
         return newId
     }

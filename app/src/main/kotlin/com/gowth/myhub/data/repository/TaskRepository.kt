@@ -5,12 +5,22 @@ import com.gowth.myhub.data.database.TaskDao
 import com.gowth.myhub.data.model.Task
 import com.gowth.myhub.reminder.AlarmScheduler
 import kotlinx.coroutines.flow.Flow
+import java.util.Calendar
 
 interface TaskRepository {
     val allTasks: Flow<List<Task>>
 
     suspend fun getTaskById(id: Long): Task?
-    suspend fun addTask(title: String, notes: String, dueTime: Long?): Long
+    suspend fun addTask(
+        title: String,
+        notes: String = "",
+        dueTime: Long? = null,
+        priority: Int = 1,
+        category: String = "General",
+        subtasksJson: String = "[]",
+        recurringType: String = "NONE",
+        recurringDays: Int = 0
+    ): Long
     suspend fun updateTask(task: Task)
     suspend fun deleteTask(task: Task)
     suspend fun toggleTaskDone(task: Task)
@@ -27,12 +37,26 @@ class DefaultTaskRepository(
         return taskDao.getTaskById(id)
     }
 
-    override suspend fun addTask(title: String, notes: String, dueTime: Long?): Long {
+    override suspend fun addTask(
+        title: String,
+        notes: String,
+        dueTime: Long?,
+        priority: Int,
+        category: String,
+        subtasksJson: String,
+        recurringType: String,
+        recurringDays: Int
+    ): Long {
         val task = Task(
             title = title.trim(),
             notes = notes.trim(),
             dueTime = dueTime,
-            isDone = false
+            isDone = false,
+            priority = priority,
+            category = category,
+            subtasksJson = subtasksJson,
+            recurringType = recurringType,
+            recurringDays = recurringDays
         )
         val taskId = taskDao.insertTask(task)
         val createdTask = task.copy(id = taskId)
@@ -69,10 +93,34 @@ class DefaultTaskRepository(
 
         if (newDoneState) {
             AlarmScheduler.cancelReminder(context, task.id)
+
+            // Auto-schedule next occurrence for recurring tasks
+            if (task.recurringType != "NONE" && task.dueTime != null) {
+                val nextDue = calculateNextDueTime(task.dueTime, task.recurringType)
+                val nextTask = task.copy(
+                    id = 0,
+                    isDone = false,
+                    dueTime = nextDue,
+                    createdAt = System.currentTimeMillis()
+                )
+                val newId = taskDao.insertTask(nextTask)
+                AlarmScheduler.scheduleReminder(context, nextTask.copy(id = newId))
+            }
         } else {
             if (task.dueTime != null && task.dueTime > System.currentTimeMillis()) {
                 AlarmScheduler.scheduleReminder(context, updated)
             }
         }
+    }
+
+    private fun calculateNextDueTime(currentDue: Long, recurringType: String): Long {
+        val cal = Calendar.getInstance().apply { timeInMillis = currentDue }
+        when (recurringType.uppercase()) {
+            "DAILY" -> cal.add(Calendar.DAY_OF_YEAR, 1)
+            "WEEKLY" -> cal.add(Calendar.WEEK_OF_YEAR, 1)
+            "MONTHLY" -> cal.add(Calendar.MONTH, 1)
+            else -> cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return cal.timeInMillis
     }
 }

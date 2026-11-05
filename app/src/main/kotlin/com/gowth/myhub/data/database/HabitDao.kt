@@ -16,6 +16,12 @@ interface HabitDao {
     @Query("SELECT * FROM habits ORDER BY createdAt ASC")
     fun getAllHabits(): Flow<List<Habit>>
 
+    @Query("SELECT * FROM habits ORDER BY createdAt ASC")
+    suspend fun getAllHabitsSync(): List<Habit>
+
+    @Query("SELECT * FROM habits")
+    suspend fun getHabitsForTodaySync(): List<Habit>
+
     @Query("SELECT * FROM habits WHERE id = :id")
     fun getHabitById(id: Long): Flow<Habit?>
 
@@ -48,6 +54,9 @@ interface HabitDao {
 
     @Query("SELECT * FROM habit_check_ins WHERE date = :date")
     fun getCheckInsForDate(date: String): Flow<List<HabitCheckIn>>
+
+    @Query("SELECT * FROM habit_check_ins WHERE date = :date")
+    suspend fun getCheckInsForDateSync(date: String): List<HabitCheckIn>
 
     @Query("SELECT * FROM habit_check_ins WHERE date BETWEEN :startDate AND :endDate")
     fun getCheckInsBetween(startDate: String, endDate: String): Flow<List<HabitCheckIn>>

@@ -47,6 +47,11 @@ class MainActivity : ComponentActivity() {
         }
 
         initialActionRoute = intent?.getStringExtra("action_route")
+            ?: when (intent?.getStringExtra("EXTRA_QUICK_ACTION")) {
+                "task" -> "new_task"
+                "note" -> "new_note"
+                else -> null
+            }
         enableEdgeToEdge()
         setContent {
             MyHubApp(initialActionRoute = initialActionRoute)

@@ -5,10 +5,12 @@ import com.gowth.myhub.data.database.AppDatabase
 import com.gowth.myhub.data.preferences.UserPreferencesRepository
 import com.gowth.myhub.data.repository.DefaultGymRepository
 import com.gowth.myhub.data.repository.DefaultHabitRepository
+import com.gowth.myhub.data.repository.DefaultLifeHubRepository
 import com.gowth.myhub.data.repository.DefaultNoteRepository
 import com.gowth.myhub.data.repository.DefaultTaskRepository
 import com.gowth.myhub.data.repository.GymRepository
 import com.gowth.myhub.data.repository.HabitRepository
+import com.gowth.myhub.data.repository.LifeHubRepository
 import com.gowth.myhub.data.repository.NoteRepository
 import com.gowth.myhub.data.repository.TaskRepository
 
@@ -17,11 +19,12 @@ interface AppContainer {
     val noteRepository: NoteRepository
     val habitRepository: HabitRepository
     val gymRepository: GymRepository
+    val lifeHubRepository: LifeHubRepository
     val userPreferencesRepository: UserPreferencesRepository
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
-    private val database: AppDatabase by lazy {
+    val database: AppDatabase by lazy {
         AppDatabase.getInstance(context)
     }
 
@@ -39,6 +42,10 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val gymRepository: GymRepository by lazy {
         DefaultGymRepository(database.gymDao(), context)
+    }
+
+    override val lifeHubRepository: LifeHubRepository by lazy {
+        DefaultLifeHubRepository(database.lifeHubDao())
     }
 
     override val userPreferencesRepository: UserPreferencesRepository by lazy {

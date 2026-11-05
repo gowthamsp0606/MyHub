@@ -21,10 +21,14 @@
 -keep class androidx.lifecycle.** { *; }
 -keep class androidx.datastore.** { *; }
 
-# BroadcastReceivers, Services, and Core Application Entrypoints
+# BroadcastReceivers, Services, Widgets and Core Entrypoints
 -keep class com.gowth.myhub.MyHubApplication { *; }
 -keep class com.gowth.myhub.MainActivity { *; }
 -keep class com.gowth.myhub.reminder.** { *; }
+-keep class com.gowth.myhub.music.** { *; }
+-keep class com.gowth.myhub.widget.** { *; }
+-keep class com.gowth.myhub.backup.** { *; }
+-keep class com.gowth.myhub.wellbeing.** { *; }
 -keep class com.gowth.myhub.util.CrashHandler** { *; }
 
 # Kotlin Coroutines

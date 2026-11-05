@@ -36,6 +36,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.gowth.myhub.data.model.Task
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -55,17 +55,19 @@ import java.util.Locale
 fun AddEditTaskDialog(
     taskToEdit: Task? = null,
     onDismiss: () -> Unit,
-    onSave: (title: String, notes: String, dueTime: Long?) -> Unit
+    onSave: (title: String, notes: String, dueTime: Long?, priority: Int, category: String, recurringType: String) -> Unit
 ) {
     var title by remember { mutableStateOf(taskToEdit?.title ?: "") }
     var notes by remember { mutableStateOf(taskToEdit?.notes ?: "") }
     var dueTime by remember { mutableStateOf(taskToEdit?.dueTime) }
+    var priority by remember { mutableIntStateOf(taskToEdit?.priority ?: 1) }
+    var category by remember { mutableStateOf(taskToEdit?.category ?: "General") }
+    var recurringType by remember { mutableStateOf(taskToEdit?.recurringType ?: "NONE") }
     var titleError by remember { mutableStateOf(false) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
-    // Helper calendar initialized to current due time or now + 1 hour
     val calendar = remember(dueTime) {
         Calendar.getInstance().apply {
             if (dueTime != null) {
@@ -92,7 +94,8 @@ fun AddEditTaskDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = title,
@@ -103,97 +106,121 @@ fun AddEditTaskDialog(
                     label = { Text("Title *") },
                     isError = titleError,
                     supportingText = if (titleError) {
-                        { Text("Title cannot be empty", color = MaterialTheme.colorScheme.error) }
+                        { Text("Title cannot be empty") }
                     } else null,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
-
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
-                    minLines = 3,
-                    maxLines = 5,
+                    minLines = 2,
+                    maxLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "Reminder / Due Time",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (dueTime != null) {
-                    OutlinedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
+                // Priority Selector
+                Text("Priority", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(0 to "Low", 1 to "Medium", 2 to "High").forEach { (lvl, name) ->
+                        val isSelected = priority == lvl
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
+                                .weight(1f)
+                                .clickable { priority = lvl }
+                        ) {
+                            Text(
+                                text = name,
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // Recurring Selector
+                Text("Repeat", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("NONE" to "Never", "DAILY" to "Daily", "WEEKLY" to "Weekly", "MONTHLY" to "Monthly").forEach { (type, label) ->
+                        val isSelected = recurringType == type
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { recurringType = type }
+                        ) {
+                            Text(
+                                text = label,
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // Reminder / Due Date picker card
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = formatDueDateTime(dueTime!!),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = "Tap to change",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Row {
-                                IconButton(onClick = { showDatePicker = true }) {
-                                    Icon(
-                                        imageVector = Icons.Default.CalendarToday,
-                                        contentDescription = "Change Date",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                IconButton(onClick = { showTimePicker = true }) {
-                                    Icon(
-                                        imageVector = Icons.Default.AccessTime,
-                                        contentDescription = "Change Time",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                IconButton(onClick = { dueTime = null }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Remove Reminder",
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
+                            Text("Reminder", style = MaterialTheme.typography.labelMedium)
+                            if (dueTime != null) {
+                                IconButton(
+                                    onClick = { dueTime = null },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear", modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
-                    }
-                } else {
-                    OutlinedButton(
-                        onClick = {
-                            dueTime = calendar.timeInMillis
-                            showDatePicker = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarToday,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Add Due Date & Time")
+
+                        val currentDue = dueTime
+                        if (currentDue != null) {
+                            Text(
+                                text = formatDueDateTime(currentDue),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { showDatePicker = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Date")
+                            }
+                            OutlinedButton(
+                                onClick = { showTimePicker = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Time")
+                            }
+                        }
                     }
                 }
             }
@@ -204,8 +231,7 @@ fun AddEditTaskDialog(
                     if (title.isBlank()) {
                         titleError = true
                     } else {
-                        onSave(title, notes, dueTime)
-                        onDismiss()
+                        onSave(title, notes, dueTime, priority, category, recurringType)
                     }
                 }
             ) {
@@ -221,28 +247,24 @@ fun AddEditTaskDialog(
 
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = dueTime ?: System.currentTimeMillis()
+            initialSelectedDateMillis = calendar.timeInMillis
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val selectedDateMillis = datePickerState.selectedDateMillis
-                        if (selectedDateMillis != null) {
-                            val selectedCal = Calendar.getInstance().apply {
-                                timeInMillis = selectedDateMillis
-                            }
-                            calendar.set(Calendar.YEAR, selectedCal.get(Calendar.YEAR))
-                            calendar.set(Calendar.MONTH, selectedCal.get(Calendar.MONTH))
-                            calendar.set(Calendar.DAY_OF_MONTH, selectedCal.get(Calendar.DAY_OF_MONTH))
+                        datePickerState.selectedDateMillis?.let { selectedUtc ->
+                            val utcCal = Calendar.getInstance().apply { timeInMillis = selectedUtc }
+                            calendar.set(Calendar.YEAR, utcCal.get(Calendar.YEAR))
+                            calendar.set(Calendar.MONTH, utcCal.get(Calendar.MONTH))
+                            calendar.set(Calendar.DAY_OF_MONTH, utcCal.get(Calendar.DAY_OF_MONTH))
                             dueTime = calendar.timeInMillis
                         }
                         showDatePicker = false
-                        showTimePicker = true
                     }
                 ) {
-                    Text("Next: Pick Time")
+                    Text("OK")
                 }
             },
             dismissButton = {
@@ -258,53 +280,33 @@ fun AddEditTaskDialog(
     if (showTimePicker) {
         val timePickerState = rememberTimePickerState(
             initialHour = calendar.get(Calendar.HOUR_OF_DAY),
-            initialMinute = calendar.get(Calendar.MINUTE),
-            is24Hour = false
+            initialMinute = calendar.get(Calendar.MINUTE)
         )
-        Dialog(onDismissRequest = { showTimePicker = false }) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp,
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Select Time",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    TimePicker(state = timePickerState)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = { showTimePicker = false }) {
-                            Text("Cancel")
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                calendar.set(Calendar.HOUR_OF_DAY, timePickerState.hour)
-                                calendar.set(Calendar.MINUTE, timePickerState.minute)
-                                calendar.set(Calendar.SECOND, 0)
-                                calendar.set(Calendar.MILLISECOND, 0)
-                                dueTime = calendar.timeInMillis
-                                showTimePicker = false
-                            }
-                        ) {
-                            Text("OK")
-                        }
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        calendar.set(Calendar.HOUR_OF_DAY, timePickerState.hour)
+                        calendar.set(Calendar.MINUTE, timePickerState.minute)
+                        calendar.set(Calendar.SECOND, 0)
+                        calendar.set(Calendar.MILLISECOND, 0)
+                        dueTime = calendar.timeInMillis
+                        showTimePicker = false
                     }
+                ) {
+                    Text("OK")
                 }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Cancel")
+                }
+            },
+            text = {
+                TimePicker(state = timePickerState)
             }
-        }
+        )
     }
 }
 
