@@ -72,6 +72,18 @@ class UserPreferencesRepository(context: Context) {
             preferences[KEY_DYNAMIC_COLOR] ?: false
         }
 
+    val isQuickCaptureEnabled: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[KEY_QUICK_CAPTURE] ?: false
+        }
+
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { preferences ->
             preferences[KEY_THEME_MODE] = mode.name
@@ -90,9 +102,16 @@ class UserPreferencesRepository(context: Context) {
         }
     }
 
+    suspend fun setQuickCaptureEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEY_QUICK_CAPTURE] = enabled
+        }
+    }
+
     companion object {
         val KEY_THEME_MODE = stringPreferencesKey("key_theme_mode")
         val KEY_AMOLED_BLACK = booleanPreferencesKey("key_amoled_black")
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("key_dynamic_color")
+        val KEY_QUICK_CAPTURE = booleanPreferencesKey("key_quick_capture")
     }
 }

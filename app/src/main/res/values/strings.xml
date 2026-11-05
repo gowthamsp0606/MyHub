@@ -21,4 +21,8 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_amoled">AMOLED True Black</string>
     <string name="theme_dynamic">Dynamic Color (Material You)</string>
+    <string name="shortcut_new_note">New Note</string>
+    <string name="shortcut_new_note_long">Quickly capture a note</string>
+    <string name="shortcut_new_task">New Task</string>
+    <string name="shortcut_new_task_long">Create a new task</string>
 </resources>

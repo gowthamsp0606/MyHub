@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,8 @@ import com.gowth.myhub.ui.more.MoreScreen
 import com.gowth.myhub.ui.music.MiniPlayer
 import com.gowth.myhub.ui.music.NowPlayingDialog
 import com.gowth.myhub.ui.music.NowPlayingState
+import com.gowth.myhub.ui.notes.NotesScreen
+import com.gowth.myhub.ui.notes.NotesViewModel
 import com.gowth.myhub.ui.placeholder.PlaceholderScreen
 import com.gowth.myhub.ui.settings.SettingsScreen
 import com.gowth.myhub.ui.tasks.TasksScreen
@@ -60,7 +63,9 @@ import com.gowth.myhub.ui.theme.hubColors
 import kotlinx.coroutines.launch
 
 @Composable
-fun MyHubApp() {
+fun MyHubApp(
+    initialActionRoute: String? = null
+) {
     val context = LocalContext.current
     val appContainer = (context.applicationContext as MyHubApplication).container
     val userPreferencesRepository = appContainer.userPreferencesRepository
@@ -108,8 +113,18 @@ fun MyHubApp() {
                 factory = TasksViewModel.provideFactory(context)
             )
             val todayViewModel: TodayViewModel = viewModel(
-                factory = TodayViewModel.provideFactory(appContainer.taskRepository)
+                factory = TodayViewModel.provideFactory(appContainer.taskRepository, appContainer.noteRepository)
             )
+            val notesViewModel: NotesViewModel = viewModel(
+                factory = NotesViewModel.provideFactory(appContainer.noteRepository, appContainer.taskRepository)
+            )
+
+            LaunchedEffect(initialActionRoute) {
+                when (initialActionRoute) {
+                    "new_note" -> navController.navigate(Screen.Notes.route)
+                    "new_task" -> navController.navigate(Screen.Tasks.route)
+                }
+            }
 
             Scaffold(
                 bottomBar = {
@@ -203,6 +218,7 @@ fun MyHubApp() {
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme,
                             onNavigateToTasks = { navController.navigate(Screen.Tasks.route) },
+                            onNavigateToNotes = { navController.navigate(Screen.Notes.route) },
                             onNavigateToHabits = { navController.navigate(Screen.Habits.route) },
                             onNavigateToGym = { navController.navigate(Screen.Gym.route) }
                         )
@@ -249,10 +265,8 @@ fun MyHubApp() {
                     }
 
                     composable(Screen.Notes.route) {
-                        PlaceholderScreen(
-                            title = "Notes & Quick Capture",
-                            icon = Icons.Default.Description,
-                            description = "Capture to-dos, checklists, and rich markdown notes stored securely on your device. Coming in Stage 2.",
+                        NotesScreen(
+                            viewModel = notesViewModel,
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme,
                             onNavigateBack = { navController.popBackStack() }

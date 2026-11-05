@@ -4,10 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gowth.myhub.data.model.Task
+import com.gowth.myhub.data.repository.NoteRepository
 import com.gowth.myhub.data.repository.TaskRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -21,6 +22,7 @@ data class TodayUiState(
     val nextTask: Task? = null,
     val pendingTasksCount: Int = 0,
     val completedTasksCount: Int = 0,
+    val notesCount: Int = 0,
     val habitCompletionPercent: Float = 0.75f,
     val habitsCount: Int = 4,
     val habitsDoneCount: Int = 3,
@@ -30,10 +32,14 @@ data class TodayUiState(
 )
 
 class TodayViewModel(
-    private val taskRepository: TaskRepository
+    private val taskRepository: TaskRepository,
+    private val noteRepository: NoteRepository
 ) : ViewModel() {
 
-    val uiState: StateFlow<TodayUiState> = taskRepository.allTasks.map { allTasks ->
+    val uiState: StateFlow<TodayUiState> = combine(
+        taskRepository.allTasks,
+        noteRepository.notesCount
+    ) { allTasks, notesCount ->
         val now = Calendar.getInstance()
         val startOfDay = (now.clone() as Calendar).apply {
             set(Calendar.HOUR_OF_DAY, 0)
@@ -74,6 +80,7 @@ class TodayViewModel(
             nextTask = nextTask,
             pendingTasksCount = pending.size,
             completedTasksCount = allTasks.count { it.isDone },
+            notesCount = notesCount,
             habitCompletionPercent = 0.75f,
             habitsCount = 4,
             habitsDoneCount = 3,
@@ -94,11 +101,14 @@ class TodayViewModel(
     }
 
     companion object {
-        fun provideFactory(taskRepository: TaskRepository): ViewModelProvider.Factory =
+        fun provideFactory(
+            taskRepository: TaskRepository,
+            noteRepository: NoteRepository
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return TodayViewModel(taskRepository) as T
+                    return TodayViewModel(taskRepository, noteRepository) as T
                 }
             }
     }

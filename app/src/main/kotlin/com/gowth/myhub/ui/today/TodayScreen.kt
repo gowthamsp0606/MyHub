@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
@@ -68,6 +69,7 @@ fun TodayScreen(
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onNavigateToTasks: () -> Unit,
+    onNavigateToNotes: () -> Unit,
     onNavigateToHabits: () -> Unit,
     onNavigateToGym: () -> Unit,
     modifier: Modifier = Modifier
@@ -201,10 +203,10 @@ fun TodayScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     StatTile(
-                        title = "Pending Tasks",
+                        title = "Tasks",
                         value = "${uiState.pendingTasksCount}",
                         icon = Icons.Default.CheckCircle,
                         accentColor = MaterialTheme.colorScheme.primary,
@@ -212,8 +214,16 @@ fun TodayScreen(
                         onClick = onNavigateToTasks
                     )
                     StatTile(
-                        title = "Gym Streak",
-                        value = "5 days",
+                        title = "Notes",
+                        value = "${uiState.notesCount}",
+                        icon = Icons.Default.Description,
+                        accentColor = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToNotes
+                    )
+                    StatTile(
+                        title = "Streak",
+                        value = "5d",
                         icon = Icons.Default.LocalFireDepartment,
                         accentColor = MaterialTheme.hubColors.streakFlame,
                         modifier = Modifier.weight(1f),

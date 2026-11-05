@@ -44,7 +44,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gowth.myhub.ui.notes.QuickCaptureNotificationManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,6 +78,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
+    val isQuickCaptureEnabled by userPreferencesRepository.isQuickCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     Column(modifier = modifier.fillMaxSize()) {
         AppTopBar(
@@ -219,6 +223,49 @@ fun SettingsScreen(
                                     }
                                 )
                             }
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.hubColors.cardBorder
+                        )
+
+                        // Quick Capture persistent notification toggle
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    coroutineScope.launch {
+                                        val next = !isQuickCaptureEnabled
+                                        userPreferencesRepository.setQuickCaptureEnabled(next)
+                                        QuickCaptureNotificationManager.updateNotification(context, next)
+                                    }
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Quick Capture Notification",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Show ongoing notification bar to capture notes anytime",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Switch(
+                                checked = isQuickCaptureEnabled,
+                                onCheckedChange = { checked ->
+                                    coroutineScope.launch {
+                                        userPreferencesRepository.setQuickCaptureEnabled(checked)
+                                        QuickCaptureNotificationManager.updateNotification(context, checked)
+                                    }
+                                }
+                            )
                         }
                     }
                 }

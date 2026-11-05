@@ -3,11 +3,14 @@ package com.gowth.myhub.di
 import android.content.Context
 import com.gowth.myhub.data.database.AppDatabase
 import com.gowth.myhub.data.preferences.UserPreferencesRepository
+import com.gowth.myhub.data.repository.DefaultNoteRepository
 import com.gowth.myhub.data.repository.DefaultTaskRepository
+import com.gowth.myhub.data.repository.NoteRepository
 import com.gowth.myhub.data.repository.TaskRepository
 
 interface AppContainer {
     val taskRepository: TaskRepository
+    val noteRepository: NoteRepository
     val userPreferencesRepository: UserPreferencesRepository
 }
 
@@ -18,6 +21,10 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val taskRepository: TaskRepository by lazy {
         DefaultTaskRepository(database.taskDao(), context)
+    }
+
+    override val noteRepository: NoteRepository by lazy {
+        DefaultNoteRepository(database.noteDao())
     }
 
     override val userPreferencesRepository: UserPreferencesRepository by lazy {

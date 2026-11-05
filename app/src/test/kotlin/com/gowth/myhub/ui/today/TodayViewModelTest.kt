@@ -20,18 +20,22 @@ import org.junit.Before
 import org.junit.Test
 import java.util.Calendar
 
+import com.gowth.myhub.ui.notes.FakeNoteRepository
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var fakeRepository: FakeTaskRepository
+    private lateinit var fakeTaskRepository: FakeTaskRepository
+    private lateinit var fakeNoteRepository: FakeNoteRepository
     private lateinit var viewModel: TodayViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        fakeRepository = FakeTaskRepository()
-        viewModel = TodayViewModel(fakeRepository)
+        fakeTaskRepository = FakeTaskRepository()
+        fakeNoteRepository = FakeNoteRepository()
+        viewModel = TodayViewModel(fakeTaskRepository, fakeNoteRepository)
     }
 
     @After
@@ -46,7 +50,7 @@ class TodayViewModelTest {
         val taskPendingFuture = Task(id = 2, title = "Future Task", dueTime = now + 86400000L * 3, isDone = false)
         val taskCompleted = Task(id = 3, title = "Done Task", isDone = true)
 
-        fakeRepository.setTasks(listOf(taskDueToday, taskPendingFuture, taskCompleted))
+        fakeTaskRepository.setTasks(listOf(taskDueToday, taskPendingFuture, taskCompleted))
         advanceUntilIdle()
 
         val state = viewModel.uiState.first { !it.isLoading }
@@ -62,7 +66,7 @@ class TodayViewModelTest {
     @Test
     fun toggleTaskDone_delegatesToRepository() = runTest {
         val task = Task(id = 1, title = "Water Plants", isDone = false)
-        fakeRepository.setTasks(listOf(task))
+        fakeTaskRepository.setTasks(listOf(task))
         advanceUntilIdle()
 
         viewModel.toggleTaskDone(task)
