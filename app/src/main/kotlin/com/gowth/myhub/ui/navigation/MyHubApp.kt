@@ -46,6 +46,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gowth.myhub.MyHubApplication
 import com.gowth.myhub.data.preferences.ThemeMode
+import com.gowth.myhub.ui.gym.GymScreen
+import com.gowth.myhub.ui.gym.GymViewModel
 import com.gowth.myhub.ui.habits.HabitsScreen
 import com.gowth.myhub.ui.habits.HabitsViewModel
 import com.gowth.myhub.ui.more.MoreScreen
@@ -126,6 +128,9 @@ fun MyHubApp(
             )
             val habitsViewModel: HabitsViewModel = viewModel(
                 factory = HabitsViewModel.provideFactory(appContainer.habitRepository)
+            )
+            val gymViewModel: GymViewModel = viewModel(
+                factory = GymViewModel.provideFactory(appContainer.gymRepository, context)
             )
 
             LaunchedEffect(initialActionRoute) {
@@ -250,10 +255,8 @@ fun MyHubApp(
                     }
 
                     composable(Screen.Gym.route) {
-                        PlaceholderScreen(
-                            title = "Gym & Workouts",
-                            icon = Icons.Default.FitnessCenter,
-                            description = "Log your routines, progressive overload sets, weights in kg, and track new personal records.",
+                        GymScreen(
+                            viewModel = gymViewModel,
                             isDarkTheme = isCurrentDark,
                             onToggleTheme = onToggleTheme
                         )

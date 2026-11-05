@@ -67,6 +67,25 @@
             </intent-filter>
         </receiver>
 
+        <!-- Alarm receiver for Gym rest timer expiration -->
+        <receiver
+            android:name=".reminder.RestTimerReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.gowth.myhub.ACTION_REST_TIMER_EXPIRED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Notification action receiver for Gym rest timer actions (Skip, +30s) -->
+        <receiver
+            android:name=".reminder.RestTimerActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.gowth.myhub.ACTION_CANCEL_REST_TIMER" />
+                <action android:name="com.gowth.myhub.ACTION_ADD_REST_TIME" />
+            </intent-filter>
+        </receiver>
+
         <!-- Boot receiver to reschedule all pending reminders on device restart -->
         <receiver
             android:name=".reminder.BootReceiver"
