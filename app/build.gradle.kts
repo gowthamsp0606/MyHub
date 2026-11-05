@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -7,10 +10,10 @@ plugins {
 }
 
 android {
-  namespace = "com.example.myhub"
+  namespace = "com.gowth.myhub"
   compileSdk = 36
   defaultConfig {
-    applicationId = "com.example.myhub"
+    applicationId = "com.gowth.myhub"
     minSdk = 29
     targetSdk = 36
     versionCode = 1
@@ -19,13 +22,36 @@ android {
 
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "$rootDir/release.jks"
-      val storeFileObj = file(keystorePath)
-      if (storeFileObj.exists()) {
-        storeFile = storeFileObj
-        storePassword = System.getenv("KEYSTORE_PASSWORD")
-        keyAlias = System.getenv("KEY_ALIAS")
-        keyPassword = System.getenv("KEY_PASSWORD")
+      val localProps = Properties()
+      val localPropFile = rootProject.file("local.properties")
+      if (localPropFile.exists()) {
+        localPropFile.inputStream().use { stream ->
+          localProps.load(stream)
+        }
+      }
+      val keystorePathEnv = System.getenv("KEYSTORE_PATH") ?: localProps.getProperty("KEYSTORE_PATH")
+      val keystoreFile = if (!keystorePathEnv.isNullOrBlank()) file(keystorePathEnv) else rootProject.file("release.jks")
+
+      val storePasswordVal = System.getenv("KEYSTORE_PASSWORD")
+        ?: System.getenv("RELEASE_KEYSTORE_PASSWORD")
+        ?: localProps.getProperty("KEYSTORE_PASSWORD")
+        ?: localProps.getProperty("RELEASE_KEYSTORE_PASSWORD")
+
+      val keyAliasVal = System.getenv("KEY_ALIAS")
+        ?: System.getenv("RELEASE_KEY_ALIAS")
+        ?: localProps.getProperty("KEY_ALIAS")
+        ?: localProps.getProperty("RELEASE_KEY_ALIAS")
+
+      val keyPasswordVal = System.getenv("KEY_PASSWORD")
+        ?: System.getenv("RELEASE_KEY_PASSWORD")
+        ?: localProps.getProperty("KEY_PASSWORD")
+        ?: localProps.getProperty("RELEASE_KEY_PASSWORD")
+
+      if (keystoreFile.exists() && !storePasswordVal.isNullOrBlank() && !keyAliasVal.isNullOrBlank() && !keyPasswordVal.isNullOrBlank()) {
+        storeFile = keystoreFile
+        storePassword = storePasswordVal
+        keyAlias = keyAliasVal
+        keyPassword = keyPasswordVal
       }
     }
   }
@@ -90,6 +116,10 @@ dependencies {
 
   // Navigation Compose
   implementation(libs.androidx.navigation.compose)
+
+  // DataStore Preferences & Splashscreen
+  implementation(libs.androidx.datastore.preferences)
+  implementation(libs.androidx.core.splashscreen)
 
   // Room
   implementation(libs.androidx.room.runtime)

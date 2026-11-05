@@ -1,3 +1,24 @@
 <resources>
     <string name="app_name">MyHub</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_habits">Habits</string>
+    <string name="tab_gym">Gym</string>
+    <string name="tab_more">More</string>
+    <string name="action_add_task">Add Task</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_start_workout">Start Workout</string>
+    <string name="action_track">Track</string>
+    <string name="action_see_all">See all</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_reminder_reliability">Reminder Reliability</string>
+    <string name="section_about">About MyHub</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">AMOLED True Black</string>
+    <string name="theme_dynamic">Dynamic Color (Material You)</string>
 </resources>
