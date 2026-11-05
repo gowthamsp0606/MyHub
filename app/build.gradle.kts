@@ -30,7 +30,15 @@ android {
         }
       }
       val keystorePathEnv = System.getenv("KEYSTORE_PATH") ?: localProps.getProperty("KEYSTORE_PATH")
-      val keystoreFile = if (!keystorePathEnv.isNullOrBlank()) file(keystorePathEnv) else rootProject.file("release.jks")
+      val defaultKeystore = rootProject.file("release.jks")
+      val resolvedKeystore = when {
+        !keystorePathEnv.isNullOrBlank() -> {
+          val f = file(keystorePathEnv)
+          if (f.exists()) f else rootProject.file(keystorePathEnv)
+        }
+        defaultKeystore.exists() -> defaultKeystore
+        else -> null
+      }
 
       val storePasswordVal = System.getenv("KEYSTORE_PASSWORD")
         ?: System.getenv("RELEASE_KEYSTORE_PASSWORD")
@@ -47,24 +55,28 @@ android {
         ?: localProps.getProperty("KEY_PASSWORD")
         ?: localProps.getProperty("RELEASE_KEY_PASSWORD")
 
-      if (keystoreFile.exists() && !storePasswordVal.isNullOrBlank() && !keyAliasVal.isNullOrBlank() && !keyPasswordVal.isNullOrBlank()) {
-        storeFile = keystoreFile
+      if (resolvedKeystore != null) {
+        storeFile = resolvedKeystore
+      }
+      if (!storePasswordVal.isNullOrBlank()) {
         storePassword = storePasswordVal
+      }
+      if (!keyAliasVal.isNullOrBlank()) {
         keyAlias = keyAliasVal
+      }
+      if (!keyPasswordVal.isNullOrBlank()) {
         keyPassword = keyPasswordVal
       }
     }
   }
 
   buildTypes {
+    debug {
+      signingConfig = signingConfigs.getByName("debug")
+    }
     release {
       isMinifyEnabled = false
-      val releaseSigning = signingConfigs.getByName("release")
-      if (releaseSigning.storeFile != null) {
-        signingConfig = releaseSigning
-      } else {
-        signingConfig = signingConfigs.getByName("debug")
-      }
+      signingConfig = signingConfigs.getByName("release")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }
@@ -146,4 +158,55 @@ dependencies {
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+}
+
+val isReleaseBuildRequested = gradle.startParameter.taskNames.any { taskName ->
+  taskName.contains("Release", ignoreCase = true) &&
+    !taskName.contains("UnitTest", ignoreCase = true) &&
+    !taskName.contains("AndroidTest", ignoreCase = true)
+} || gradle.startParameter.taskNames.any { it == "assemble" || it == ":app:assemble" }
+
+if (isReleaseBuildRequested) {
+  val releaseSigning = android.signingConfigs.getByName("release")
+  val missing = mutableListOf<String>()
+  val store = releaseSigning.storeFile
+  if (store == null) {
+    missing.add("Keystore file path is not configured (set KEYSTORE_PATH in local.properties or environment, or place 'release.jks' at the project root)")
+  } else if (!store.exists()) {
+    missing.add("Keystore file does not exist at: ${store.absolutePath}")
+  }
+  if (releaseSigning.storePassword.isNullOrBlank()) {
+    missing.add("Keystore password is missing (set KEYSTORE_PASSWORD or RELEASE_KEYSTORE_PASSWORD)")
+  }
+  if (releaseSigning.keyAlias.isNullOrBlank()) {
+    missing.add("Key alias is missing (set KEY_ALIAS or RELEASE_KEY_ALIAS)")
+  }
+  if (releaseSigning.keyPassword.isNullOrBlank()) {
+    missing.add("Key password is missing (set KEY_PASSWORD or RELEASE_KEY_PASSWORD)")
+  }
+
+  if (missing.isNotEmpty()) {
+    val message = buildString {
+      appendLine()
+      appendLine("================================================================================")
+      appendLine("RELEASE BUILD FAILED: Release keystore signing configuration is missing or incomplete!")
+      appendLine("Release APKs MUST be signed with the release key. Fallback to debug key is disabled.")
+      appendLine()
+      appendLine("Missing configuration items:")
+      missing.forEach { appendLine("  - $it") }
+      appendLine()
+      appendLine("To fix for LOCAL release builds:")
+      appendLine("  Add the following to 'local.properties' (this file is ignored by git):")
+      appendLine("    KEYSTORE_PATH=release.jks")
+      appendLine("    KEYSTORE_PASSWORD=your_keystore_password")
+      appendLine("    KEY_ALIAS=myhub-release")
+      appendLine("    KEY_PASSWORD=your_key_password")
+      appendLine()
+      appendLine("To fix for CI / GITHUB ACTIONS release builds:")
+      appendLine("  Add the 4 repository secrets in GitHub Repo Settings > Secrets > Actions:")
+      appendLine("    RELEASE_KEYSTORE_BASE64, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD")
+      appendLine("================================================================================")
+    }
+    throw org.gradle.api.InvalidUserDataException(message)
+  }
 }
