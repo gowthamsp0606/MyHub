@@ -58,17 +58,23 @@ class DefaultGymRepository(
 
     init {
         CoroutineScope(Dispatchers.IO).launch {
-            seedInitialDataIfNeeded()
+            try {
+                seedInitialDataIfNeeded()
+            } catch (e: Throwable) {
+                android.util.Log.e("GymRepository", "Error during gym data seeding", e)
+            }
         }
     }
 
     private suspend fun seedInitialDataIfNeeded() {
-        if (gymDao.getExerciseCount() == 0) {
-            val jsonString = try {
-                context.assets.open("exercises.json").bufferedReader().use { it.readText() }
-            } catch (e: Exception) {
-                ""
-            }
+        try {
+            if (gymDao.getExerciseCount() == 0) {
+                val jsonString = try {
+                    context.assets.open("exercises.json").bufferedReader().use { it.readText() }
+                } catch (e: Exception) {
+                    android.util.Log.e("GymRepository", "Failed to open exercises.json from assets", e)
+                    ""
+                }
 
             if (jsonString.isNotBlank()) {
                 val jsonArray = JSONArray(jsonString)
@@ -140,7 +146,10 @@ class DefaultGymRepository(
                 )
             }
         }
+    } catch (e: Throwable) {
+        android.util.Log.e("GymRepository", "Error inside seedInitialDataIfNeeded", e)
     }
+}
 
     override fun searchExercises(query: String, muscleGroup: String?): Flow<List<Exercise>> {
         return gymDao.searchExercises(query.trim(), muscleGroup)

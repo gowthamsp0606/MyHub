@@ -111,12 +111,13 @@ class TasksViewModel(
     }
 
     companion object {
-        fun provideFactory(context: Context): ViewModelProvider.Factory =
+        fun provideFactory(
+            repository: TaskRepository,
+            context: Context
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    val db = AppDatabase.getInstance(context)
-                    val repository = DefaultTaskRepository(db.taskDao(), context.applicationContext)
                     val vm = TasksViewModel(repository)
                     vm.updatePermissions(
                         AlarmScheduler.hasNotificationPermission(context),
@@ -125,5 +126,11 @@ class TasksViewModel(
                     return vm as T
                 }
             }
+
+        fun provideFactory(context: Context): ViewModelProvider.Factory {
+            val db = AppDatabase.getInstance(context)
+            val repository = DefaultTaskRepository(db.taskDao(), context.applicationContext)
+            return provideFactory(repository, context)
+        }
     }
 }

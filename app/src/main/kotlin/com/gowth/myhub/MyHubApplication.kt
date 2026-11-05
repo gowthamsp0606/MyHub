@@ -9,6 +9,7 @@ class MyHubApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.gowth.myhub.util.CrashHandler.install(this)
         container = DefaultAppContainer(this)
     }
 }

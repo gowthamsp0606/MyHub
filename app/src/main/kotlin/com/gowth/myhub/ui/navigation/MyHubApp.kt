@@ -114,7 +114,7 @@ fun MyHubApp(
             val isBottomNavVisible = Screen.bottomNavItems.any { it.route == currentRoute }
 
             val tasksViewModel: TasksViewModel = viewModel(
-                factory = TasksViewModel.provideFactory(context)
+                factory = TasksViewModel.provideFactory(appContainer.taskRepository, context)
             )
             val todayViewModel: TodayViewModel = viewModel(
                 factory = TodayViewModel.provideFactory(
