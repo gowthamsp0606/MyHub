@@ -65,16 +65,28 @@ object MusicManager {
         )
     }
 
+    fun setTrackInfo(info: MediaTrackInfo?) {
+        _currentTrack.value = info
+    }
+
     fun play() {
-        try {
-            activeController?.transportControls?.play()
-        } catch (_: Exception) {}
+        if (activeController != null) {
+            try {
+                activeController?.transportControls?.play()
+            } catch (_: Exception) {}
+        } else {
+            AmbientSoundManager.play()
+        }
     }
 
     fun pause() {
-        try {
-            activeController?.transportControls?.pause()
-        } catch (_: Exception) {}
+        if (activeController != null) {
+            try {
+                activeController?.transportControls?.pause()
+            } catch (_: Exception) {}
+        } else {
+            AmbientSoundManager.pause()
+        }
     }
 
     fun togglePlayPause() {
@@ -86,15 +98,23 @@ object MusicManager {
     }
 
     fun skipNext() {
-        try {
-            activeController?.transportControls?.skipToNext()
-        } catch (_: Exception) {}
+        if (activeController != null) {
+            try {
+                activeController?.transportControls?.skipToNext()
+            } catch (_: Exception) {}
+        } else {
+            AmbientSoundManager.skipNext()
+        }
     }
 
     fun skipPrevious() {
-        try {
-            activeController?.transportControls?.skipToPrevious()
-        } catch (_: Exception) {}
+        if (activeController != null) {
+            try {
+                activeController?.transportControls?.skipToPrevious()
+            } catch (_: Exception) {}
+        } else {
+            AmbientSoundManager.skipPrevious()
+        }
     }
 
     fun seekTo(positionMs: Long) {

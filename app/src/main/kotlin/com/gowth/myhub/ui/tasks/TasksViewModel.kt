@@ -16,9 +16,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+import java.util.Calendar
+
 enum class TaskFilter {
     ALL,
+    TODAY,
     PENDING,
+    OVERDUE,
     COMPLETED
 }
 
@@ -54,9 +58,19 @@ class TasksViewModel(
         val pending = total - completed
         val overdue = allTasks.count { !it.isDone && it.dueTime != null && it.dueTime < now }
 
+        val startOfDay = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val endOfDay = startOfDay + 86400000L - 1L
+
         val filteredTasks = when (filter) {
             TaskFilter.ALL -> allTasks
+            TaskFilter.TODAY -> allTasks.filter { it.dueTime != null && it.dueTime in startOfDay..endOfDay }
             TaskFilter.PENDING -> allTasks.filter { !it.isDone }
+            TaskFilter.OVERDUE -> allTasks.filter { !it.isDone && it.dueTime != null && it.dueTime < now }
             TaskFilter.COMPLETED -> allTasks.filter { it.isDone }
         }
 

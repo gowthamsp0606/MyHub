@@ -16,6 +16,7 @@ import com.gowth.myhub.domain.habits.HabitStreakCalculator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -23,9 +24,13 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+import com.gowth.myhub.data.repository.GymRepository
+
 data class TodayUiState(
     val greeting: String = "",
     val dateString: String = "",
+    val dailyThought: String = "Small daily improvements over time lead to stunning results.",
+    val dayProgressPercent: Float = 0.5f,
     val dueTodayTasks: List<Task> = emptyList(),
     val nextTask: Task? = null,
     val pendingTasksCount: Int = 0,
@@ -37,6 +42,7 @@ data class TodayUiState(
     val bestHabitStreak: Int = 0,
     val workoutDayTitle: String = "Upper Body Strength",
     val workoutStatus: String = "Scheduled today • 45 min",
+    val isWorkoutActive: Boolean = false,
     val todayWaterMl: Int = 0,
     val targetWaterMl: Int = 2500,
     val todayMood: MoodLog? = null,
@@ -55,10 +61,21 @@ class TodayViewModel(
     private val taskRepository: TaskRepository,
     private val noteRepository: NoteRepository,
     private val habitRepository: HabitRepository,
-    private val lifeHubRepository: LifeHubRepository
+    private val lifeHubRepository: LifeHubRepository,
+    private val gymRepository: GymRepository? = null
 ) : ViewModel() {
 
     private val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+
+    private val dailyThoughts = listOf(
+        "Small daily improvements over time lead to stunning results.",
+        "Focus on the step in front of you, not the whole staircase.",
+        "Action is the foundational key to all success.",
+        "Simplicity is the prerequisite for reliability.",
+        "Your habits shape your identity. Make them count today.",
+        "Discipline is choosing between what you want now and what you want most.",
+        "Momentum is built one completed task at a time."
+    )
 
     private val coreStatsFlow = combine(
         taskRepository.allTasks,
@@ -69,12 +86,21 @@ class TodayViewModel(
         CoreStats(allTasks, notesCount, habits, checkIns)
     }
 
+    private val gymInfoFlow = if (gymRepository != null) {
+        combine(gymRepository.activeWorkout, gymRepository.allRoutines) { active, routines ->
+            active to routines
+        }
+    } else {
+        flowOf(null to emptyList())
+    }
+
     val uiState: StateFlow<TodayUiState> = combine(
         coreStatsFlow,
         lifeHubRepository.getTodayWaterLogs(todayKey),
         lifeHubRepository.getTodayMood(todayKey),
-        lifeHubRepository.getAllCountdowns()
-    ) { core, waterLogs, todayMood, countdowns ->
+        lifeHubRepository.getAllCountdowns(),
+        gymInfoFlow
+    ) { core, waterLogs, todayMood, countdowns, gymInfo ->
         val allTasks = core.allTasks
         val notesCount = core.notesCount
         val habits = core.habits
@@ -139,9 +165,29 @@ class TodayViewModel(
         val totalWater = waterLogs.sumOf { it.amountMl }
         val nextCountdown = countdowns.firstOrNull()
 
+        val (activeWorkout, routines) = gymInfo
+        val workoutDayTitle = if (activeWorkout != null) {
+            activeWorkout.title
+        } else {
+            routines.firstOrNull()?.name ?: "Upper Body Strength"
+        }
+        val workoutStatus = if (activeWorkout != null) {
+            "Workout in progress • Tap to resume"
+        } else {
+            "Scheduled today • 45 min"
+        }
+        val isWorkoutActive = activeWorkout != null
+
+        val dayOfMonth = now.get(Calendar.DAY_OF_MONTH)
+        val dailyThought = dailyThoughts[(dayOfMonth - 1) % dailyThoughts.size]
+        val minutesPassed = hour * 60 + now.get(Calendar.MINUTE)
+        val dayProgressPercent = (minutesPassed / 1440f).coerceIn(0f, 1f)
+
         TodayUiState(
             greeting = greeting,
             dateString = dateString,
+            dailyThought = dailyThought,
+            dayProgressPercent = dayProgressPercent,
             dueTodayTasks = dueToday,
             nextTask = nextTask,
             pendingTasksCount = pending.size,
@@ -151,8 +197,9 @@ class TodayViewModel(
             habitsCount = habitsCount,
             habitsDoneCount = habitsDoneCount,
             bestHabitStreak = bestHabitStreak,
-            workoutDayTitle = "Upper Body Strength",
-            workoutStatus = "Scheduled today • 45 min",
+            workoutDayTitle = workoutDayTitle,
+            workoutStatus = workoutStatus,
+            isWorkoutActive = isWorkoutActive,
             todayWaterMl = totalWater,
             todayMood = todayMood,
             nextCountdown = nextCountdown,
@@ -188,17 +235,42 @@ class TodayViewModel(
         }
     }
 
+    fun addTask(
+        title: String,
+        notes: String = "",
+        dueTime: Long? = null,
+        priority: Int = 1,
+        category: String = "General",
+        subtasksJson: String = "[]",
+        recurringType: String = "NONE",
+        recurringDays: Int = 0
+    ) {
+        viewModelScope.launch {
+            taskRepository.addTask(
+                title = title,
+                notes = notes,
+                dueTime = dueTime,
+                priority = priority,
+                category = category,
+                subtasksJson = subtasksJson,
+                recurringType = recurringType,
+                recurringDays = recurringDays
+            )
+        }
+    }
+
     companion object {
         fun provideFactory(
             taskRepository: TaskRepository,
             noteRepository: NoteRepository,
             habitRepository: HabitRepository,
-            lifeHubRepository: LifeHubRepository
+            lifeHubRepository: LifeHubRepository,
+            gymRepository: GymRepository? = null
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return TodayViewModel(taskRepository, noteRepository, habitRepository, lifeHubRepository) as T
+                    return TodayViewModel(taskRepository, noteRepository, habitRepository, lifeHubRepository, gymRepository) as T
                 }
             }
     }

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Settings
@@ -56,6 +57,7 @@ fun MoreScreen(
     onNavigateToReports: () -> Unit,
     onNavigateToBackup: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onOpenSoundscapes: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -99,6 +101,13 @@ fun MoreScreen(
                             subtitle = "25-min interval deep work sessions",
                             icon = Icons.Default.HourglassTop,
                             onClick = onNavigateToFocus
+                        )
+                        MoreMenuItem(
+                            title = "Focus Soundscapes & Audio",
+                            subtitle = "Offline rain, brown noise, ocean waves & 432Hz",
+                            icon = Icons.Default.GraphicEq,
+                            badge = "Offline",
+                            onClick = onOpenSoundscapes
                         )
                         MoreMenuItem(
                             title = "Planning & Schedules",

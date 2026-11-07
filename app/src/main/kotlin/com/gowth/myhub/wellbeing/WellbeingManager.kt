@@ -1,6 +1,7 @@
 package com.gowth.myhub.wellbeing
 
 import android.app.AppOpsManager
+import androidx.core.app.AppOpsManagerCompat
 import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -32,13 +33,13 @@ data class WellbeingSummary(
 object WellbeingManager {
 
     fun hasUsageAccess(context: Context): Boolean {
-        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
-        val mode = appOps.unsafeCheckOpNoThrow(
+        val mode = AppOpsManagerCompat.noteOpNoThrow(
+            context,
             AppOpsManager.OPSTR_GET_USAGE_STATS,
             Process.myUid(),
             context.packageName
         )
-        return mode == AppOpsManager.MODE_ALLOWED
+        return mode == AppOpsManagerCompat.MODE_ALLOWED
     }
 
     fun openUsageAccessSettings(context: Context) {

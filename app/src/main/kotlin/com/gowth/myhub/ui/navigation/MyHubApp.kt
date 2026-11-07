@@ -154,7 +154,8 @@ fun MyHubApp(
                     appContainer.taskRepository,
                     appContainer.noteRepository,
                     appContainer.habitRepository,
-                    appContainer.lifeHubRepository
+                    appContainer.lifeHubRepository,
+                    appContainer.gymRepository
                 )
             )
             val notesViewModel: NotesViewModel = viewModel(
@@ -321,7 +322,8 @@ fun MyHubApp(
                             onNavigateToWellbeing = { navController.navigate(Screen.Wellbeing.route) },
                             onNavigateToReports = { navController.navigate(Screen.Reports.route) },
                             onNavigateToBackup = { navController.navigate(Screen.Backup.route) },
-                            onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+                            onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                            onOpenSoundscapes = { showNowPlayingDialog = true }
                         )
                     }
 

@@ -171,11 +171,28 @@ fun TasksScreen(
                 }
                 item {
                     PillChip(
+                        selected = uiState.selectedFilter == TaskFilter.TODAY,
+                        onClick = { viewModel.setFilter(TaskFilter.TODAY) },
+                        label = "Today"
+                    )
+                }
+                item {
+                    PillChip(
                         selected = uiState.selectedFilter == TaskFilter.PENDING,
                         onClick = { viewModel.setFilter(TaskFilter.PENDING) },
                         label = "Pending",
                         badgeCount = uiState.pendingCount
                     )
+                }
+                if (uiState.overdueCount > 0) {
+                    item {
+                        PillChip(
+                            selected = uiState.selectedFilter == TaskFilter.OVERDUE,
+                            onClick = { viewModel.setFilter(TaskFilter.OVERDUE) },
+                            label = "Overdue",
+                            badgeCount = uiState.overdueCount
+                        )
+                    }
                 }
                 item {
                     PillChip(
@@ -184,34 +201,6 @@ fun TasksScreen(
                         label = "Completed",
                         badgeCount = uiState.completedCount
                     )
-                }
-                if (uiState.overdueCount > 0) {
-                    item {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.hubColors.dangerContainer,
-                            modifier = Modifier.padding(start = 4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Warning,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.hubColors.danger,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "${uiState.overdueCount} Overdue",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.hubColors.danger
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -228,12 +217,16 @@ fun TasksScreen(
                     icon = Icons.Default.CheckCircle,
                     title = when (uiState.selectedFilter) {
                         TaskFilter.ALL -> "No tasks created yet"
+                        TaskFilter.TODAY -> "No tasks due today"
                         TaskFilter.PENDING -> "All caught up!"
+                        TaskFilter.OVERDUE -> "No overdue tasks"
                         TaskFilter.COMPLETED -> "No completed tasks"
                     },
                     message = when (uiState.selectedFilter) {
                         TaskFilter.ALL -> "Capture to-dos, set exact alarms, and stay organized offline."
+                        TaskFilter.TODAY -> "Enjoy your clear schedule or add a new task for today."
                         TaskFilter.PENDING -> "Great job! All your tasks are completed."
+                        TaskFilter.OVERDUE -> "You're on track! No pending tasks have missed their deadline."
                         TaskFilter.COMPLETED -> "Complete tasks to see your accomplishments here."
                     },
                     actionButton = if (uiState.selectedFilter != TaskFilter.COMPLETED) {

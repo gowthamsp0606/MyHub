@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gowth.myhub.data.model.Expense
 import com.gowth.myhub.data.repository.LifeHubRepository
@@ -108,7 +109,7 @@ fun ExpensesScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf("Food", "Commute", "Bills", "Shopping").forEach { cat ->
+                        listOf("Food", "Travel", "Bills", "Shop", "Health").forEach { cat ->
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = if (category == cat) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
@@ -121,6 +122,7 @@ fun ExpensesScreen(
                                     modifier = Modifier.padding(vertical = 6.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
                                     color = if (category == cat) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }

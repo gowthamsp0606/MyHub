@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,6 +50,12 @@ import com.gowth.myhub.ui.components.AnimatedSunMoonToggle
 import com.gowth.myhub.ui.components.AppTopBar
 import com.gowth.myhub.ui.components.ProgressRing
 import com.gowth.myhub.ui.components.SectionCard
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import com.gowth.myhub.music.AmbientSoundManager
+import com.gowth.myhub.music.Soundscape
+import com.gowth.myhub.ui.components.PillChip
 import com.gowth.myhub.ui.components.TonalIconButton
 import kotlinx.coroutines.launch
 
@@ -62,10 +70,12 @@ fun FocusScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val totalDurationMs = 25 * 60 * 1000L
-    var timeLeftMs by remember { mutableLongStateOf(totalDurationMs) }
+    var selectedDurationMinutes by remember { mutableStateOf(25) }
+    var totalDurationMs by remember { mutableLongStateOf(25 * 60 * 1000L) }
+    var timeLeftMs by remember { mutableLongStateOf(25 * 60 * 1000L) }
     var isRunning by remember { mutableStateOf(false) }
     var selectedTag by remember { mutableStateOf("Deep Work") }
+    var isAmbientSoundOn by remember { mutableStateOf(AmbientSoundManager.isPlaying) }
 
     var timer: CountDownTimer? by remember { mutableStateOf(null) }
 
@@ -78,6 +88,9 @@ fun FocusScreen(
     fun startTimer() {
         stopTimer()
         isRunning = true
+        if (isAmbientSoundOn && !AmbientSoundManager.isPlaying) {
+            AmbientSoundManager.play()
+        }
         timer = object : CountDownTimer(timeLeftMs, 1000) {
             override fun onTick(millisUntilFinished: Long) {
                 timeLeftMs = millisUntilFinished
@@ -87,8 +100,8 @@ fun FocusScreen(
                 isRunning = false
                 timeLeftMs = totalDurationMs
                 scope.launch {
-                    lifeHubRepository.recordFocusSession(25, selectedTag)
-                    Toast.makeText(context, "Focus session complete! Logged 25 mins.", Toast.LENGTH_LONG).show()
+                    lifeHubRepository.recordFocusSession(selectedDurationMinutes, selectedTag)
+                    Toast.makeText(context, "Focus complete! Logged $selectedDurationMinutes mins of $selectedTag.", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
@@ -198,6 +211,36 @@ fun FocusScreen(
             }
 
             item {
+                SectionCard(title = "Timer Duration") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(15, 25, 45, 60).forEach { mins ->
+                            val isSelected = selectedDurationMinutes == mins
+                            Button(
+                                onClick = {
+                                    selectedDurationMinutes = mins
+                                    totalDurationMs = mins * 60 * 1000L
+                                    if (!isRunning) {
+                                        timeLeftMs = totalDurationMs
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = "${mins}m", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
                 SectionCard(title = "Focus Modes") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -215,6 +258,85 @@ fun FocusScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(text = tag, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionCard(title = "Offline Ambient Audio") {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.GraphicEq,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        text = "Ambient Soundscape",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = AmbientSoundManager.currentSoundscape.displayName,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Switch(
+                                checked = isAmbientSoundOn,
+                                onCheckedChange = { checked ->
+                                    isAmbientSoundOn = checked
+                                    if (checked) {
+                                        AmbientSoundManager.play()
+                                    } else {
+                                        AmbientSoundManager.pause()
+                                    }
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                                )
+                            )
+                        }
+
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val soundscapes = listOf(
+                                Soundscape.RAIN to "🌧️ Rain",
+                                Soundscape.BROWN_NOISE to "🎧 Brown",
+                                Soundscape.OCEAN_WAVES to "🌊 Ocean",
+                                Soundscape.FIREPLACE to "🔥 Campfire",
+                                Soundscape.ALPHA_DRONE to "🧘 432Hz"
+                            )
+                            items(soundscapes) { (soundscape, label) ->
+                                PillChip(
+                                    selected = AmbientSoundManager.currentSoundscape == soundscape,
+                                    onClick = {
+                                        AmbientSoundManager.selectSoundscape(soundscape)
+                                        if (isAmbientSoundOn) {
+                                            AmbientSoundManager.play()
+                                        }
+                                    },
+                                    label = label
+                                )
                             }
                         }
                     }

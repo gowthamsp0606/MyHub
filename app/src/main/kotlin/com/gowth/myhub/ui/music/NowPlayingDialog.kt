@@ -16,8 +16,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.gowth.myhub.music.AmbientSoundManager
+import com.gowth.myhub.music.Soundscape
+import com.gowth.myhub.ui.components.PillChip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -170,6 +175,32 @@ fun NowPlayingDialog(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+
+                // Soundscape quick selection chips
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val soundscapes = listOf(
+                        Soundscape.RAIN to "🌧️ Rain",
+                        Soundscape.BROWN_NOISE to "🎧 Brown Noise",
+                        Soundscape.OCEAN_WAVES to "🌊 Ocean",
+                        Soundscape.FIREPLACE to "🔥 Fireplace",
+                        Soundscape.ALPHA_DRONE to "🧘 432Hz"
+                    )
+                    items(soundscapes) { (soundscape, label) ->
+                        val isSelected = AmbientSoundManager.currentSoundscape == soundscape && AmbientSoundManager.isPlaying
+                        PillChip(
+                            selected = isSelected,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                AmbientSoundManager.selectSoundscape(soundscape)
+                                AmbientSoundManager.play()
+                            },
+                            label = label
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

@@ -1,6 +1,7 @@
 package com.gowth.myhub.ui.theme
 
 import android.os.Build
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -38,7 +39,9 @@ private val DarkColorScheme = darkColorScheme(
 
 private val AmoledDarkColorScheme = DarkColorScheme.copy(
     background = DarkAmoledBackground,
-    surface = DarkAmoledBackground
+    surface = Color(0xFF0F1512),
+    surfaceVariant = Color(0xFF16201B),
+    outline = Color(0x253E5C4E)
 )
 
 private val LightColorScheme = lightColorScheme(
