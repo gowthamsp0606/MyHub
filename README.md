@@ -13,6 +13,17 @@ MyHub brings tasks, habits, workouts, focus sessions, offline ambient soundscape
 
 ---
 
+## Download APK
+
+Get the optimized, R8-minified, resource-shrunk APK (~6.0 MB) directly from the latest GitHub Release:
+
+- **[Download MyHub-final.apk (v1.0)](https://github.com/gowthamsp0606/MyHub/releases/download/v1.0/MyHub-final.apk)**
+- Browse all releases: **[Releases Page](https://github.com/gowthamsp0606/MyHub/releases)**
+
+> Built from the `perf` build variant (`isMinifyEnabled = true`, `isShrinkResources = true`, Android 10+ / API 29+). Sideload directly on your phone and follow the [Xiaomi / HyperOS / MIUI Device Setup](#xiaomi--hyperos--miui-device-setup) below for reliable alarms.
+
+---
+
 ## Key Highlights
 
 - **100% Offline by Design** — Does not declare `android.permission.INTERNET`. No analytics SDKs, no network libraries, no runtime font downloads.
